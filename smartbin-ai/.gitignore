@@ -1,0 +1,10 @@
+.venv/
+.venv-edge/
+.cache/
+__pycache__/
+*.pyc
+data/images/
+data/generated/
+data/tray/
+runs/
+.venvs/
