@@ -1,0 +1,13 @@
+.venv/
+.venv-edge/
+.cache/
+__pycache__/
+*.pyc
+data/images/
+data/generated/
+/data/tray/*
+!/data/tray/images/
+/data/tray/images/*
+!/data/tray/images/.gitkeep
+runs/
+.venvs/

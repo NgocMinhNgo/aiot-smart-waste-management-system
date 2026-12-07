@@ -1,0 +1,235 @@
+{
+  "total": 24396,
+  "manifest_sha256": "5e8751951f497e66e88013213a1cbffdd83de36022feacb69cc32192e7d6e65c",
+  "input_manifest_sha256": "0f8a97e4673a04d856eb7d531f3581a9b45090d075d97595a2080cff797f58c7",
+  "packwise_boundaries": [
+    76,
+    103
+  ],
+  "packwise_excluded_scenes": 32,
+  "packwise_excluded_images": 222,
+  "counts": [
+    {
+      "source": "Food Waste Dataset",
+      "split": "test",
+      "label": "organic",
+      "count": 12
+    },
+    {
+      "source": "Food Waste Dataset",
+      "split": "train",
+      "label": "organic",
+      "count": 66
+    },
+    {
+      "source": "Food Waste Dataset",
+      "split": "validation",
+      "label": "organic",
+      "count": 18
+    },
+    {
+      "source": "Fruits-360",
+      "split": "test",
+      "label": "organic",
+      "count": 20
+    },
+    {
+      "source": "Fruits-360",
+      "split": "train",
+      "label": "organic",
+      "count": 110
+    },
+    {
+      "source": "Fruits-360",
+      "split": "validation",
+      "label": "organic",
+      "count": 20
+    },
+    {
+      "source": "Indian Urban and Rural Waste Detection Dataset",
+      "split": "test",
+      "label": "non_recyclable",
+      "count": 126
+    },
+    {
+      "source": "Indian Urban and Rural Waste Detection Dataset",
+      "split": "train",
+      "label": "non_recyclable",
+      "count": 599
+    },
+    {
+      "source": "Indian Urban and Rural Waste Detection Dataset",
+      "split": "validation",
+      "label": "non_recyclable",
+      "count": 124
+    },
+    {
+      "source": "PackWISE",
+      "split": "test",
+      "label": "non_recyclable",
+      "count": 355
+    },
+    {
+      "source": "PackWISE",
+      "split": "train",
+      "label": "non_recyclable",
+      "count": 1677
+    },
+    {
+      "source": "PackWISE",
+      "split": "validation",
+      "label": "non_recyclable",
+      "count": 337
+    },
+    {
+      "source": "RealWaste",
+      "split": "test",
+      "label": "non_recyclable",
+      "count": 62
+    },
+    {
+      "source": "RealWaste",
+      "split": "test",
+      "label": "organic",
+      "count": 127
+    },
+    {
+      "source": "RealWaste",
+      "split": "test",
+      "label": "recyclable",
+      "count": 398
+    },
+    {
+      "source": "RealWaste",
+      "split": "train",
+      "label": "non_recyclable",
+      "count": 290
+    },
+    {
+      "source": "RealWaste",
+      "split": "train",
+      "label": "organic",
+      "count": 590
+    },
+    {
+      "source": "RealWaste",
+      "split": "train",
+      "label": "recyclable",
+      "count": 1861
+    },
+    {
+      "source": "RealWaste",
+      "split": "validation",
+      "label": "non_recyclable",
+      "count": 62
+    },
+    {
+      "source": "RealWaste",
+      "split": "validation",
+      "label": "organic",
+      "count": 126
+    },
+    {
+      "source": "RealWaste",
+      "split": "validation",
+      "label": "recyclable",
+      "count": 399
+    },
+    {
+      "source": "TACO",
+      "split": "test",
+      "label": "non_recyclable",
+      "count": 23
+    },
+    {
+      "source": "TACO",
+      "split": "train",
+      "label": "non_recyclable",
+      "count": 108
+    },
+    {
+      "source": "TACO",
+      "split": "validation",
+      "label": "non_recyclable",
+      "count": 23
+    },
+    {
+      "source": "TrashNet",
+      "split": "test",
+      "label": "non_recyclable",
+      "count": 16
+    },
+    {
+      "source": "TrashNet",
+      "split": "test",
+      "label": "recyclable",
+      "count": 358
+    },
+    {
+      "source": "TrashNet",
+      "split": "train",
+      "label": "non_recyclable",
+      "count": 76
+    },
+    {
+      "source": "TrashNet",
+      "split": "train",
+      "label": "organic",
+      "count": 3
+    },
+    {
+      "source": "TrashNet",
+      "split": "train",
+      "label": "recyclable",
+      "count": 1671
+    },
+    {
+      "source": "TrashNet",
+      "split": "validation",
+      "label": "non_recyclable",
+      "count": 17
+    },
+    {
+      "source": "TrashNet",
+      "split": "validation",
+      "label": "recyclable",
+      "count": 358
+    },
+    {
+      "source": "Waste Classification Data v2",
+      "split": "test",
+      "label": "organic",
+      "count": 1600
+    },
+    {
+      "source": "Waste Classification Data v2",
+      "split": "test",
+      "label": "recyclable",
+      "count": 554
+    },
+    {
+      "source": "Waste Classification Data v2",
+      "split": "train",
+      "label": "organic",
+      "count": 7467
+    },
+    {
+      "source": "Waste Classification Data v2",
+      "split": "train",
+      "label": "recyclable",
+      "count": 2588
+    },
+    {
+      "source": "Waste Classification Data v2",
+      "split": "validation",
+      "label": "organic",
+      "count": 1600
+    },
+    {
+      "source": "Waste Classification Data v2",
+      "split": "validation",
+      "label": "recyclable",
+      "count": 555
+    }
+  ]
+}
