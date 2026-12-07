@@ -17,7 +17,7 @@ Nhãn `weak_source` là nhãn suy từ chú thích nguồn và chính sách pilo
 
 Mục tiêu cho mỗi nguồn là 70/15/15. Bộ v2 giữ split của các nguồn khác từ ready-v4 và chia lại PackWISE theo mã mẫu `Probe`. Giữ toàn bộ crop một cảnh và mọi lần xuất hiện của cùng mã ở cùng tập, áp dụng cả khi mã trùng giữa các luồng. Loại các cảnh cắt qua ranh giới, chừa khoảng đệm và rà lại các cặp ảnh gần trùng bằng dHash và thumbnail RGB. Kết quả là chia theo các dải của băng chuyền. Có thể còn vật giống nhau mà tên file và kiểm gần trùng chưa nhận ra.
 
-`summary.json` liệt kê số ảnh theo nguồn, tập, nhãn cùng SHA-256 manifest. `packwise-exclusions.csv` ghi các cảnh bỏ đi và lý do. Khi cần dựng lại từ bộ v4, dùng `python -m tools.release_data --base ../smartbin-ai/data/ready-v4 --out data/rebuild`.
+`summary.json` liệt kê số ảnh theo nguồn, tập, nhãn cùng SHA-256 manifest.
 
 ### Thống kê bản phát hành
 
@@ -42,16 +42,16 @@ Tổng 24.396 ảnh. Nhóm tồn dư đạt 70,6% / 14,5% / 14,9%. PackWISE gi�
 
 ## Bổ sung và kiểm thử ảnh khay thật
 
-Chụp mỗi lượt một vật, vài góc và ít nhất hai điều kiện sáng. Ưu tiên vật khác nhau và các cặp dễ nhầm. Đặt ảnh theo phiên, ví dụ `data/tray/day01/b001/01.jpg`. Chép [mẫu duyệt](templates/review-template.csv) ra `data/tray/review.csv`, điền đường dẫn tính từ `data/tray`, `source=tray`, ID vật, ID phiên, quyết định và lý do. Dùng bucket `dev`, `real_validation` hoặc `real_test`, giữ cùng vật ở một bucket. Với vật ngoài phạm vi hoặc nhiều vật, giữ một tập kiểm reject riêng.
+Chụp mỗi lượt một vật, vài góc và ít nhất hai điều kiện sáng. Ưu tiên vật khác nhau và các cặp dễ nhầm. Chép ảnh vào `data/tray/images/` và chia thư mục theo phiên và vật, ví dụ `data/tray/images/day01/b001/01.jpg`. Chép [mẫu duyệt](templates/review-template.csv) ra `data/tray/review.csv`, điền đường dẫn tính từ `data/tray` (ví dụ `images/day01/b001/01.jpg`), `source=tray`, ID vật, ID phiên, quyết định và lý do. Dùng bucket `dev`, `real_validation` hoặc `real_test`, giữ cùng vật ở một bucket. Với vật ngoài phạm vi hoặc nhiều vật, giữ một tập kiểm reject riêng.
 
 ~~~powershell
-$py = ".\.venv\Scripts\python.exe"
+$py = ".\.venvs\smartbin\Scripts\python.exe"
 & $py -m smartbin.data --root data/tray near data/tray/review.csv --out data/tray/near.csv
 # Duyệt từng cặp gần trùng trong near.csv, ghi decision theo mẫu.
 & $py -m smartbin.data --root data/tray split data/tray/review.csv --near-review data/tray/near.csv --seed 42 --out data/tray/split.csv
-& $py -m smartbin.evaluate --checkpoint runs/baseline-v2/best.pt --root data/tray --manifest data/tray/split.csv --training-manifest data/split.csv --split real_validation --sweep --out runs/tray-validation
+& $py -m smartbin.evaluate --checkpoint runs/baseline-v2-evalfix/best.pt --root data/tray --manifest data/tray/split.csv --training-manifest data/split.csv --split real_validation --sweep --out runs/tray-validation
 # Thay 0.80 bằng ngưỡng đã chốt từ real_validation.
-& $py -m smartbin.evaluate --checkpoint runs/baseline-v2/best.pt --root data/tray --manifest data/tray/split.csv --training-manifest data/split.csv --split real_test --threshold 0.80 --out runs/tray-test
+& $py -m smartbin.evaluate --checkpoint runs/baseline-v2-evalfix/best.pt --root data/tray --manifest data/tray/split.csv --training-manifest data/split.csv --split real_test --threshold 0.80 --out runs/tray-test
 ~~~
 
 Bucket dev nếu có cần đủ ba nhãn. Manifest huấn luyện ghi trong checkpoint được dùng để phát hiện ảnh trùng SHA-256 và ID vật/phiên trùng tên nguồn khi đánh giá bằng manifest độc lập. Chỉ mở kết quả real_test sau khi chốt cấu hình model và ngưỡng theo real_validation.

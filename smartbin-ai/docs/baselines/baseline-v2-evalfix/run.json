@@ -34,7 +34,7 @@
   "device": "cuda",
   "cuda": "12.8",
   "device_name": "NVIDIA GeForce RTX 3060",
-  "model_version": "baseline-v2",
+  "model_version": "baseline-v2-evalfix",
   "parameters": 2227715,
   "teacher_sha256": null,
   "kd_alpha": null,

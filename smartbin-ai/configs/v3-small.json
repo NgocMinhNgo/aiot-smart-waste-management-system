@@ -1,6 +1,0 @@
-{
-  "architecture": "mobilenet_v3_small", "width": 1.0, "size": 160, "pretrained": true,
-  "head_epochs": 3, "finetune_epochs": 15, "patience": 5, "batch_size": 16,
-  "head_lr": 0.001, "backbone_lr": 0.0001, "weight_decay": 0.0001,
-  "class_weighted": false, "seed": 42, "workers": 0, "cpu_threads": 4
-}

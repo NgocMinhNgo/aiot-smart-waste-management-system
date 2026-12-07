@@ -1,6 +1,6 @@
 # Thử nghiệm ESP32-S3
 
-1. Từ đầu chọn input vuông tĩnh batch 1 và mạng đơn giản. Thử tiny 96 và V2 width 0.35/128. Đối chiếu op, group/stride/padding và layout trong graph với danh sách runtime. Có thể dùng baseline laptop làm teacher sau khi kiểm trên real_validation.
+1. Từ đầu chọn input vuông tĩnh batch 1 và mạng đơn giản. Thử TinyDS 96. Đối chiếu op, group/stride/padding và layout trong graph với danh sách runtime. Có thể dùng baseline laptop làm teacher sau khi kiểm trên real_validation.
 2. Tạo ONNX tĩnh trên PC bằng lệnh ở cuối trang. Giữ metadata.json và golden gồm ảnh gốc, NCHW float và logits. Dùng representative train trải đủ lớp, vật, phiên, ánh sáng và camera. Khoảng 128–256 ảnh là điểm xuất phát có thể điều chỉnh. Xem calibration.json để kiểm tỷ lệ ảnh khay thật.
 3. Tạo môi trường Python 3.12 riêng cho ESP-PPQ. esp-ppq 1.3.15 khai báo Python 3.11–3.12. Script dùng ESP-PPQ CPU, target esp32s3, w8a8. Ghi phiên bản thực của ESP-IDF, ESP-DL, ESP-PPQ và artifact digest. Kiểm tương thích firmware theo release trước khi flash. Đây là nhánh thử nghiệm chưa chạy trên chip.
 
@@ -24,10 +24,10 @@ $env:PIP_CACHE_DIR = Join-Path $PWD ".cache\pip"
 ## Train student và xuất ONNX trên PC
 
 ~~~powershell
-$py = ".\.venv\Scripts\python.exe"
+$py = ".\.venvs\smartbin\Scripts\python.exe"
 & $py -m smartbin.train --config configs/student-tiny.json --root data/images --manifest data/split.csv --out runs/student-tiny-v2 --device cuda
 & $py -m pip install -r requirements-export.txt
 & $py -m smartbin.export --checkpoint runs/student-tiny-v2/best.pt --root data/images --manifest data/split.csv --calibration-count 192 --out runs/student-tiny-onnx
 ~~~
 
-Để thử distillation, dùng một run mới và thêm `--teacher runs/baseline-v2/best.pt --alpha 0.5 --temperature 3` vào lệnh train student. Cả hai checkpoint dùng chung manifest công khai trong thí nghiệm này. Bắt đầu bằng thử student không teacher để có kết quả đối chiếu.
+Để thử distillation, dùng một run mới và thêm `--teacher runs/baseline-v2-evalfix/best.pt --alpha 0.5 --temperature 3` vào lệnh train student. Cả hai checkpoint dùng chung manifest công khai trong thí nghiệm này. Bắt đầu bằng thử student không teacher để có kết quả đối chiếu.

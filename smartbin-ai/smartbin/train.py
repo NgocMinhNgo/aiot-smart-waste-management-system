@@ -58,6 +58,7 @@ def loader(dataset, cfg, device, training=False):
 
 @torch.inference_mode()
 def predict_batches(model, batches, device):
+    model.eval()
     expected, predicted, confidence = [], [], []
     for images, labels in batches:
         probabilities = model(images.to(device)).softmax(dim=1)
