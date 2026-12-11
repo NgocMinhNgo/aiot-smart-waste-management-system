@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SmartBin lắp ráp 3D</title>
+<meta name="claude:search" content="Mô hình 3D tương tác của trạm phân loại rác SmartBin bản 1: thân lục giác bằng bìa với ba ngăn, cụm pan–tilt gồm hai servo, vòng bi mâm xoay và khay lật. Người xem xoay mô hình, xem lắp từng bước với chi tiết mới tô màu, tách lớp cụm servo và cho khay thả rác vào từng ngăn. Giống sách hướng dẫn lắp ráp kiểu exploded view.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600;700&display=swap">
+<style>
+/* VOICE everyday learning: a workshop assembly manual, calm and exact, every number checkable
+   IDEA the flat-pack instruction booklet from the drawings page, come to life: numbered steps, new parts in colour, old parts grey
+   PICTURE the Station itself in 3D, built from the real mm geometry: it assembles, explodes into layers and sorts an Item
+   COLOUR kraft-cardboard stage, black servos, orange bearing, teal for motion, red for load (the drawing's own legend)
+   TYPE Barlow Condensed for titles and step numbers + Barlow for text
+   LAYOUT laptop: 3D stage left (sticky), step panel right; phone: title, stage, panel */
+:root{color-scheme:light dark;--bg:light-dark(#fbfaf7,#141517);--ink:light-dark(#1d1e21,#ecebe7);--mute:light-dark(#5d5f66,#a9aab0);--stage:light-dark(#efe3cf,#24211c);--card:light-dark(#ffffff,#1c1d21);--line:light-dark(#d9d3c7,#3a3b40);--chip:light-dark(rgba(255,255,255,.92),rgba(28,29,33,.92));--teal:light-dark(#0b8273,#2cc0ab);--on:light-dark(#1d1e21,#ecebe7);--onink:light-dark(#ffffff,#141517)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;letter-spacing:-.01em;text-wrap:balance;margin:0}
+code{font-size:.92em;overflow-wrap:anywhere}
+button{font:inherit;font-size:15px;min-height:44px;padding:8px 14px;border-radius:22px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--ink)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+button[aria-pressed=true],button[aria-selected=true],button[aria-current=step]{background:var(--on);color:var(--onink);border-color:var(--on)}
+button:disabled{opacity:.4;cursor:default}
+.top{padding:18px max(4vw,16px) 14px;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 28px}
+.top h1{font-size:clamp(30px,4vw,44px)}
+.top p{margin:0;color:var(--mute);max-width:72ch;font-size:15px}
+.app{display:grid;grid-template-columns:minmax(0,1fr) 390px;align-items:start;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.stage{position:sticky;top:0;height:clamp(460px,calc(100vh - 16px),880px);height:clamp(460px,calc(100svh - 16px),880px);background:var(--stage);overflow:hidden}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none}
+.stage canvas:focus-visible{outline:3px solid var(--teal);outline-offset:-3px}
+.views{position:absolute;left:12px;top:12px;right:12px;display:flex;flex-wrap:wrap;gap:6px;pointer-events:none}
+.views button{pointer-events:auto;background:var(--chip);padding:6px 12px;font-size:14px}
+.labs{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.lab{position:absolute;left:0;top:0;display:none}
+.lab i{position:absolute;left:-4px;top:-4px;width:8px;height:8px;border-radius:50%;background:var(--ink);box-shadow:0 0 0 2px var(--chip)}
+.lab .ln{position:absolute;left:0;top:-.75px;height:1.5px;background:var(--ink);opacity:.55;transform-origin:0 50%}
+.lab span{position:absolute;left:0;top:0;white-space:nowrap;padding:2px 9px;border-radius:12px;background:var(--chip);color:var(--ink);font-size:13px;line-height:20px;box-shadow:0 0 0 1px var(--line)}
+.lab.kA span{background:#3d7d39;color:#fff}
+.lab.kB span{background:#24679f;color:#fff}
+.lab.kC span{background:#5d6168;color:#fff}
+.lab.red span{background:#c21f33;color:#fff}
+.lab.teal span{background:#0b8273;color:#fff}
+.pick{position:absolute;left:12px;bottom:12px;max-width:min(430px,calc(100% - 24px));background:var(--chip);border:1px solid var(--line);border-radius:12px;padding:10px 14px;font-size:14px;display:grid;gap:2px}
+.pick b{font-size:16px}
+.pick small{color:var(--mute);font-size:13px}
+.pick[hidden],.msg[hidden]{display:none}
+.msg{position:absolute;inset:0;margin:0;display:grid;place-items:center;padding:24px;text-align:center;color:var(--mute);font-size:17px}
+.panel{padding:18px clamp(16px,2vw,24px) 28px;background:var(--card);border-left:1px solid var(--line)}
+.tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:4px;border-radius:26px;background:var(--stage);margin-bottom:16px}
+.tabs button{border:0;background:transparent;padding:8px 4px;font-weight:600;line-height:1.15}
+.tabs button[aria-selected=true],.views button[aria-pressed=true]{background:var(--on);color:var(--onink);border-color:var(--on)}
+.pane h2{font-size:28px;margin:14px 0 8px}
+.pane h3{font-size:20px;margin:16px 0 4px}
+.pane p{margin:8px 0}
+.chips{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:4px}
+.chips button{padding:0;border-radius:10px;font-family:"Barlow Condensed",Barlow,sans-serif;font-size:20px;font-weight:700}
+.subs{padding-left:1.4em;margin:10px 0}
+.subs li{padding:3px 0;color:var(--mute)}
+.subs li.on{color:var(--ink);font-weight:600}
+.subs li.on::marker{color:var(--teal)}
+.chk{background:var(--stage);border-radius:10px;padding:10px 14px}
+.plist{list-style:none;padding:0;margin:4px 0 12px;font-size:15px}
+.plist li{display:flex;gap:10px;align-items:baseline;padding:6px 0;border-bottom:1px solid var(--line)}
+.sw{flex:none;display:inline-block;width:14px;height:14px;border-radius:3px;border:1px solid rgba(0,0,0,.35);transform:translateY(2px)}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.rng{display:grid;grid-template-columns:3.8em minmax(0,1fr) 3.4em;align-items:center;gap:10px;margin:6px 0}
+.rng output{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:600}
+input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--teal)}
+.tog{display:flex;align-items:center;gap:8px;min-height:44px;font-size:15px}
+.tog input{width:20px;height:20px;accent-color:var(--teal)}
+.sortbtns{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:10px 0}
+.sortbtns button{color:#fff;border:0;font-weight:600;border-radius:12px;padding:8px 4px;line-height:1.2}
+.kA{background:#3d7d39}
+.kB{background:#24679f}
+.kC{background:#5d6168}
+.read{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 14px;margin:14px 0 0;font-size:15px}
+.read dt{color:var(--mute)}
+.read dd{margin:0;text-align:right;font-weight:600;white-space:nowrap}
+.note{font-size:15px;color:var(--mute)}
+.layers{list-style:none;padding:0;margin:12px 0 0}
+.layers button{width:100%;display:grid;grid-template-columns:14px minmax(0,1fr);gap:2px 10px;text-align:left;border:0;border-bottom:1px solid var(--line);border-radius:8px;background:transparent;padding:7px 6px;line-height:1.3}
+.layers button:hover,.layers button:focus-visible{background:var(--stage)}
+.layers b{font-weight:600}
+.layers small{grid-column:2;color:var(--mute);font-size:14px}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.band>*{max-width:1240px;margin-left:auto;margin-right:auto}
+.band h2{font-size:clamp(28px,3vw,38px)}
+.ideas{background:var(--stage)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:18px;margin-top:18px}
+.cards article{background:var(--card);border-radius:12px;padding:18px 20px;display:flex;flex-direction:column;gap:10px}
+.cards h3{font-size:24px}
+.cards p{margin:0;flex:1}
+.cards button{align-self:flex-start}
+.checks>p{color:var(--mute);margin-top:8px}
+.checks ol{margin-top:16px;padding-left:1.3em;columns:2 340px;column-gap:44px}
+.checks li{break-inside:avoid;margin:0 0 12px}
+.foot{font-size:14px;color:var(--mute);border-top:1px solid var(--line)}
+@media(max-width:980px){.app{grid-template-columns:minmax(0,1fr)}.stage{position:relative;height:clamp(360px,64vh,620px);height:clamp(360px,64svh,620px)}.panel{border-left:0}}
+</style>
+</head>
+<body>
+<header class="top">
+<h1>Lắp SmartBin bản 1 trong 3D</h1>
+<p>Kéo để xoay, cuộn hoặc chụm hai ngón để phóng to, giữ Shift khi kéo (hoặc kéo bằng hai ngón) để dời hình. Chạm vào một chi tiết để xem tên và kích thước. Mọi số đo lấy từ bản vẽ lắp ráp, đơn vị mm.</p>
+</header>
+<main class="app">
+<div class="stage" id="stage">
+<canvas id="cv" tabindex="0" aria-label="Mô hình 3D của SmartBin bản 1. Phím mũi tên để xoay, phím cộng và trừ để phóng to."></canvas>
+<div class="labs" id="labs" aria-hidden="true"></div>
+<div class="views" id="views" role="group" aria-label="Góc nhìn">
+<button type="button" data-v="all">Toàn cảnh</button><button type="button" data-v="cl">Cụm pan–tilt</button><button type="button" data-v="top">Từ trên</button><button type="button" data-v="axis">Dọc trục lật</button><button type="button" id="fade" aria-pressed="false">Làm mờ thân</button>
+</div>
+<div class="pick" id="pick" hidden><b></b><span></span><small></small></div>
+<p class="msg" id="msg">Đang tải mô hình 3D…</p>
+</div>
+<aside class="panel">
+<div class="tabs" role="tablist" aria-label="Chế độ xem">
+<button type="button" role="tab" data-m="steps" aria-selected="true">Lắp từng bước</button><button type="button" role="tab" data-m="ex" aria-selected="false">Tách lớp</button><button type="button" role="tab" data-m="mo" aria-selected="false">Chuyển động</button>
+</div>
+<section class="pane" id="p-steps">
+<div class="chips" id="chips"></div>
+<h2 id="st-t"></h2>
+<p id="st-d"></p>
+<ol class="subs" id="st-s"></ol>
+<p class="chk"><b>Kiểm tra:</b> <span id="st-c"></span></p>
+<h3>Chi tiết mới (tô màu)</h3>
+<ul class="plist" id="st-p"></ul>
+<div class="row"><button type="button" id="prev">← Bước trước</button><button type="button" id="replay">Xem lại</button><button type="button" id="next">Bước sau →</button></div>
+<button type="button" id="run3" hidden>Chạy thử 3 tư thế</button>
+</section>
+<section class="pane" id="p-ex" hidden>
+<h2>Tách cụm pan–tilt theo lớp</h2>
+<p>Kéo thanh trượt để nhấc từng lớp lên. Lớp trên cùng quay và lật; lớp dưới cùng đứng yên trên thân thùng. Rê chuột hoặc chạm vào một dòng để làm sáng chi tiết đó.</p>
+<label class="rng"><span>Tách</span><input type="range" id="exr" min="0" max="100" value="60"><output id="exo">60%</output></label>
+<button type="button" id="force" aria-pressed="false">Hiện đường truyền lực</button>
+<p class="note">Mũi tên đỏ: sức nặng đi qua mâm, vòng bi, khối kê rồi xuống đế. Mũi tên xanh: servo chỉ tạo chuyển động quay.</p>
+<ol class="layers" id="layers"></ol>
+</section>
+<section class="pane" id="p-mo" hidden>
+<h2>Thả một Item vào ngăn</h2>
+<p class="note">Mỗi nút đặt một Item lên khay, quay pan, lật khay rồi trả khay về phẳng.</p>
+<div class="sortbtns"><button type="button" data-k="A" class="kA">A · organic</button><button type="button" data-k="B" class="kB">B · recyclable</button><button type="button" data-k="C" class="kC">C · non_recyclable</button></div>
+<label class="rng"><span>Pan</span><input type="range" id="pan" min="0" max="120" value="0"><output id="pano">0°</output></label>
+<label class="rng"><span>Lật</span><input type="range" id="tilt" min="-50" max="50" value="0"><output id="tilto">0°</output></label>
+<div class="row"><button type="button" id="drop">Đặt Item lên khay</button><button type="button" id="clear">Dọn các ngăn</button><label class="tog"><input type="checkbox" id="slow" checked> Chậm 4 lần</label></div>
+<dl class="read">
+<dt>Khay đang nghiêng về</dt><dd id="r-dir"></dd>
+<dt>Mép khay hạ xuống</dt><dd id="r-drop"></dd>
+<dt>Mép khay còn cách đỉnh vách</dt><dd id="r-gap"></dd>
+<dt>Item trượt khi lật quá 27° (μ = 0,5)</dt><dd id="r-slide"></dd>
+<dt>Điểm chạm đáy (mô phỏng)</dt><dd id="r-land"></dd>
+</dl>
+<p class="note" id="r-time">Bấm một nút A, B hoặc C để đo thời gian servo của một lần thả.</p>
+</section>
+</aside>
+</main>
+<section class="band ideas">
+<h2>Ba điều cần nhìn ra trước khi lắp</h2>
+<div class="cards">
+<article><h3>Servo chỉ xoay, không gánh</h3><p>Trục servo không được thiết kế để chịu lực đè. Sức nặng của khay, Item và cả cụm lật đi qua mâm, xuống vòng bi, qua 4 khối kê rồi xuống đế và cột tâm. Servo pan đứng trong lỗ giữa vòng bi; chỉ có càng của nó chạm mâm để vặn.</p><button type="button" data-go="force">Xem đường truyền lực</button></article>
+<article><h3>Vòng bi mâm xoay: hai tấm thép kẹp một vòng bi</h3><p>Tấm dưới bắt vào 4 khối kê và đứng yên. Tấm trên bắt vào mặt dưới mâm và quay cùng mâm. Bi thép lăn giữa hai rãnh nên mâm quay nhẹ dù bị đè. Bi chỉ quay bằng nửa góc của mâm: xoay pan ở chế độ Chuyển động rồi nhìn kỹ để thấy.</p><button type="button" data-go="bear">Tách vòng bi ra xem</button></article>
+<article><h3>Khay tựa ở hai đầu của một trục</h3><p>Đầu trái là càng servo lật, đầu phải là bu-lông M4 làm trục tự do. Hai đầu phải thẳng hàng, nếu lệch thì khay kẹt hoặc bẻ trục servo. Lật +50° thả Item về một phía, −50° về phía đối diện, nên pan chỉ cần quay 0–120° là tới đủ 3 ngăn.</p><button type="button" data-go="axis">Xem khay lật dọc trục</button></article>
+</div>
+</section>
+<section class="band checks">
+<h2>Đo đồ thật trước khi cắt gỗ</h2>
+<p>Mô hình dùng số của bản vẽ cộng vài giả định. Khi dựng 3D, hai chỗ bản vẽ chưa nói rõ đã lộ ra (mục 2 và 3). Đo trước, rồi bạn quyết định cách xử lý.</p>
+<ol>
+<li><b>Độ dày vòng bi.</b> Mô hình giả định 100 × 100 × 8 mm. Chỉnh chiều cao khối kê sao cho mặt trên vòng bi ngang mặt trên càng servo pan.</li>
+<li><b>Lỗ vít tấm trên của vòng bi.</b> Mâm chỉ rộng 60 mm, tức phủ ±30 mm quanh tâm. Nếu lỗ vít của vòng bi nằm gần góc, cách tâm khoảng 40 mm, thì lỗ lọt ra ngoài mâm. Ở chế độ Tách lớp, nhìn từ dưới lên sẽ thấy rõ. Đo vị trí lỗ trên vòng bi bạn mua.</li>
+<li><b>Trục servo lật phải xuyên qua trụ dày 15 mm.</b> Bản vẽ đặt thân servo ở mặt ngoài trụ trái và càng ở mặt trong. Đầu trục servo thường chỉ nhô vài mm khỏi thân. Đo đoạn nhô ra trên MG996R của bạn rồi so với 15 mm.</li>
+<li><b>Độ cao camera.</b> 250 mm chỉ là số ước lượng. Đo FOV thật của OV3660 rồi tính lại, theo cách ở Phần 2 của bản vẽ.</li>
+<li><b>Chỗ Item chạm đáy.</b> Bản vẽ ghi khoảng 8–13 cm từ tâm. Mô phỏng ở đây coi Item trượt từ tâm khay với μ = 0,5 nên văng xa hơn; xem ô "Điểm chạm đáy" sau mỗi lần thả. Bước 9 thử bằng tay sẽ cho số thật.</li>
+</ol>
+</section>
+<footer class="band foot"><p>Dựng từ <code>docs/hardware/smartbin-v1-drawings-assembly.html</code>. Giả định thêm: vòng bi 100 × 100 × 8 mm có lỗ giữa Ø70, tai servo cao khoảng 28 mm tính từ đáy, MG996R quay khoảng 0,17 s cho mỗi 60° ở 4,8 V. Màu theo chú giải của bản vẽ: bìa nâu nhạt, gỗ nâu, mica xanh nhạt, servo đen, vòng bi cam, HC-SR04 xanh dương, camera tím.</p></footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const msg=$('#msg');
+const COL={carton:'#d6ab6b',carton2:'#c99b58',wood:'#c4874a',ply:'#d39a5c',mica:'#a8d6e8',servo:'#2f3138',bear:'#f08a24',steel:'#c9ced3',hc:'#1d5fa8',cam:'#7b4bb7',tray:'#eef1f3',horn:'#f4f5f6'};
+const CMP=[{k:'A',n:'organic',a:90,c:'#4f9d4a'},{k:'B',n:'recyclable',a:210,c:'#2f7fc1'},{k:'C',n:'non_recyclable',a:330,c:'#80848b'}];
+const STEPS=[
+{t:'Đáy lục giác',v:'all',d:'Buộc bút vào sợi dây dài 20 cm, vẽ vòng tròn bán kính 20 cm. Giữ nguyên khẩu độ, đánh dấu 6 lần liên tiếp quanh vòng tròn: lục giác đều có cạnh bằng đúng bán kính. Cắt 2 tấm rồi dán chồng, sóng bìa tấm trên vuông góc tấm dưới để đáy cứng.',c:'Ba đường chéo qua tâm đều dài 40 cm, sai không quá 3 mm.'},
+{t:'Vách ngoài',v:'all',d:'Kẻ nếp gấp trên dải 1230 × 300, miết theo thước rồi gấp thành 6 mặt rộng 200 mm. Quấn dải quanh đáy, dán phần mép 3 cm, rồi dán băng keo giấy chân vách vào đáy, cả trong lẫn ngoài.',c:'Đặt thước ngang miệng thùng: hai cạnh đối song song, cách nhau 34,6 cm.'},
+{t:'Cột tâm và 3 vách ngăn',v:'all',d:'Dựng cột gỗ 2 × 2 × 30 cm đúng tâm đáy bằng keo nến. Gấp 2 tai của mỗi vách ngăn: tai trong dán vào cột, tai ngoài dán vào góc vách có dấu ▲, cách một góc lại dán một góc. Ba ngăn hiện màu: A xanh lá, B xanh dương, C xám.',c:'Từ tâm đến đỉnh ngoài của mỗi ngăn đều đúng 20 cm; ba ngăn bằng nhau.'},
+{t:'Đế mica cho cụm servo',v:'cl',d:'Đặt tấm mica 10 × 10 cm lên đỉnh cột tâm và đỉnh 3 vách ngăn, dán keo và bắt 2 vít gỗ vào cột.',c:'Đặt điện thoại (ứng dụng thước thủy) lên đế: lệch không quá 1°.'},
+{t:'Cụm pan: servo, vòng bi, mâm xoay',v:'cl',d:'Mô hình lắp đúng theo 4 bước nhỏ dưới đây. Bước nhỏ đang chạy được tô đậm.',s:['Servo pan đứng trên đế, vít qua tai vào 2 khối gỗ kê','Đặt 4 khối kê cao 40 mm ở 4 góc đế','Đặt vòng bi lên 4 khối kê; tấm dưới bắt vào khối kê','Bắt càng servo vào mặt dưới mâm, đúng tâm, rồi hạ mâm xuống; tấm trên của vòng bi bắt vào mâm'],c:'Mặt trên càng servo vừa chạm mâm nhưng không đội mâm lên. Nhấn mạnh tay lên mâm: lực đi xuống vòng bi, servo không bị đè. Chưa cấp điện ở bước này.'},
+{t:'Cụm lật: trụ, servo, khay, bu-lông',v:'cl',d:'Khay được giữ ở hai đầu của cùng một trục: đầu trái là càng servo, đầu phải là bu-lông.',s:['Gắn 2 trụ đứng ở hai đầu mâm xoay','Bắt servo lật vào mặt ngoài trụ trái, cho trục xuyên qua trụ','Lắp càng vào trục servo, rồi bắt tai trái của khay vào càng','Xỏ bu-lông M4 kèm long đen qua trụ phải vào tai phải; siết 2 đai ốc khóa vào nhau, không siết vào tai khay'],c:'Trục servo và bu-lông thẳng hàng: lật khay bằng tay ±50° không kẹt, không cạ vào trụ.'},
+{t:'Cột camera',v:'tall',d:'Dựng cột gỗ ở mặt ngoài góc có vách ngăn, giữa ngăn B và C; dán và quấn băng keo vào vách. Gắn tay ngang tới tâm, rồi gắn camera úp xuống ngay trên tâm khay, cách mặt khay khoảng 25 cm. Hình nón tím là vùng camera phải nhìn thấy.',c:'Lắc nhẹ đỉnh cột: rung không quá vài mm, nếu hơn thì thêm thanh giằng chéo. Đo FOV thật rồi chỉnh lại độ cao.'},
+{t:'Ba cảm biến HC-SR04',v:'all',d:'Vắt một thanh ngang dài 19 cm qua miệng mỗi ngăn, cách tâm 15 cm. Dán HC-SR04 ở mặt dưới thanh, mắt chĩa xuống, kê một miếng bìa mỏng để cảm biến nghiêng khoảng 10° về phía giữa ngăn. Hình nón xanh là chùm sóng rộng khoảng 15°.',c:'Nhìn từ trên xuống: thanh không nằm dưới vùng khay quét. Ghi lại khoảng cách đo bằng thước từ mắt cảm biến tới đáy từng ngăn.'},
+{t:'Thử bằng tay, chưa có điện',v:'all',d:'Tháo vít càng servo. Xoay mâm bằng tay tới 0°, 120° và 60°, rồi lật khay khoảng 50°. Thử 10 item thật cho mỗi ngăn. Bấm nút dưới đây để xem ba tư thế.',c:'Đạt khi ít nhất 9/10 item rơi trúng ngăn, không item nào kẹt, không item nào chạm cảm biến.'}];
+const LAYERS=[['tray','Khay Ø160 và 2 tai','đỡ Item, lật quanh trục ngang'],['bolt','Bu-lông M4, long đen, 2 đai ốc','trục tự do ở đầu phải'],['thorn','Càng servo lật','nối trục servo với tai trái của khay'],['tservo','Servo lật','chỉ tạo chuyển động lật'],['upr','2 trụ đứng 15 × 30 × 50','giữ hai đầu trục lật'],['plat','Mâm xoay 210 × 60 × 6','mang cả cụm lật, quay theo góc pan'],['phorn','Càng servo pan','bắt vào mặt dưới mâm, truyền chuyển động quay'],['bup','Vòng bi: tấm trên','bắt vào mâm, quay cùng mâm'],['balls','Vòng bi: bi thép','lăn giữa hai tấm, quay bằng nửa góc của mâm'],['blo','Vòng bi: tấm dưới','bắt vào 4 khối kê, đứng yên'],['blk','4 khối kê 12 × 12 × 40','đưa sức nặng từ vòng bi xuống đế'],['pservo','Servo pan và 2 khối kê tai','đứng trong lỗ giữa vòng bi, không gánh gì'],['mica','Đế mica 100 × 100 × 6','tựa lên cột tâm và đỉnh 3 vách ngăn']];
+const TG={A:[0,50],B:[120,50],C:[60,-50]};
+const SPD=60/.17,MU=.5,G=9810;
+const fmt=(x,d)=>x.toFixed(d||0).replace('.',',');
+const angDist=(a,b)=>Math.abs(((a-b)%360+540)%360-180);
+function need3(cb){if(window.THREE)return cb();const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js';s.onload=cb;s.onerror=()=>{msg.textContent='Không tải được thư viện 3D. Kiểm tra mạng rồi tải lại trang.';};document.head.appendChild(s);}
+need3(start);
+
+function start(){
+const T=THREE,D=Math.PI/180,stage=$('#stage'),cv=$('#cv');
+let R=null;
+try{R=new T.WebGLRenderer({canvas:cv,antialias:true});}catch(e){R=null;}
+if(!R){msg.textContent='Trình duyệt này không bật được WebGL, nên không vẽ được mô hình 3D.';return;}
+R.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
+R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;
+const S=new T.Scene(),cam=new T.PerspectiveCamera(32,1,5,12000);
+const hemi=new T.HemisphereLight(0xffffff,0x8a7a62,.56);S.add(hemi);
+const sun=new T.DirectionalLight(0xffffff,.52);sun.position.set(520,1400,760);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
+Object.assign(sun.shadow.camera,{left:-650,right:650,top:650,bottom:-650,near:400,far:3200});sun.shadow.camera.updateProjectionMatrix();sun.shadow.bias=-.0004;S.add(sun);
+const fill=new T.DirectionalLight(0xffffff,.16);fill.position.set(-700,350,-500);S.add(fill);
+const gnd=new T.Mesh(new T.CircleGeometry(1100,72),new T.ShadowMaterial({opacity:.18}));gnd.rotation.x=-Math.PI/2;gnd.receiveShadow=true;S.add(gnd);
+const edgeM=new T.LineBasicMaterial({color:0x222222,transparent:true,opacity:.3});
+const stripeM=new T.LineBasicMaterial({color:0x8a6a3a,transparent:true,opacity:.35});
+const P=(r,a,y)=>new T.Vector3(r*Math.cos(a*D),y||0,-r*Math.sin(a*D));
+function mk(g,c,o,ne){const m=new T.Mesh(g,new T.MeshStandardMaterial(Object.assign({color:c,roughness:.72,metalness:0},o||{})));m.material.userData.c=new T.Color(c);m.castShadow=m.receiveShadow=true;if(!ne){const e=new T.LineSegments(new T.EdgesGeometry(g,28),edgeM);e.raycast=()=>{};m.add(e);m.userData.e=e;}return m;}
+function at(m,x,y,z){m.position.set(x,y,z);return m;}
+const bx=(w,h,d,c,x,y,z,o)=>at(mk(new T.BoxGeometry(w,h,d),c,o),x,y,z);
+function cy(r,h,c,x,y,z,ax,seg,o,ne){const g=new T.CylinderGeometry(r,r,h,seg||28);if(ax==='x')g.rotateZ(Math.PI/2);if(ax==='z')g.rotateX(Math.PI/2);return at(mk(g,c,o,ne),x,y,z);}
+function grp(){const g=new T.Group();for(const m of arguments)g.add(m);return g;}
+function hexG(r,t){const s=new T.Shape();for(let k=0;k<6;k++){const a=(30+60*k)*D,x=r*Math.cos(a),y=r*Math.sin(a);if(k)s.lineTo(x,y);else s.moveTo(x,y);}s.closePath();const g=new T.ExtrudeGeometry(s,{depth:t,bevelEnabled:false});g.rotateX(-Math.PI/2);return g;}
+function stripes(alongX,y){const pts=[];for(let s=-190;s<=190;s+=12){if(alongX){const hw=Math.abs(s)<=100?173.2:1.732*(200-Math.abs(s));if(hw<=1)continue;pts.push(-hw,y,s,hw,y,s);}else{if(Math.abs(s)>172)continue;const hz=200-Math.abs(s)/1.732;pts.push(s,y,-hz,s,y,hz);}}const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pts,3));const l=new T.LineSegments(g,stripeM);l.raycast=()=>{};return l;}
+function plateG(){const s=new T.Shape();s.moveTo(-50,-50);s.lineTo(50,-50);s.lineTo(50,50);s.lineTo(-50,50);s.closePath();const h=new T.Path();h.absarc(0,0,35,0,Math.PI*2,true);s.holes.push(h);for(const q of[[1,1],[1,-1],[-1,1],[-1,-1]]){const p=new T.Path();p.absarc(42*q[0],42*q[1],2.2,0,Math.PI*2,true);s.holes.push(p);}const g=new T.ExtrudeGeometry(s,{depth:1.5,bevelEnabled:false,curveSegments:36});g.rotateX(-Math.PI/2);return g;}
+function raceG(){const g=new T.TorusGeometry(42.5,2.6,8,72);g.rotateX(Math.PI/2);g.scale(1,.55,1);return g;}
+function horn(ax,hs){const g=new T.Group();if(ax==='y')g.add(bx(46,3,7,COL.horn,0,0,0),bx(7,3,46,COL.horn,0,0,0),cy(6,3.5,COL.horn,0,-3.2,0));else g.add(bx(3,46,7,COL.horn,0,0,0),bx(3,7,46,COL.horn,0,0,0),cy(6,3.5,COL.horn,3.2*hs,0,0,'x'));return g;}
+// ---- groups that move: pan turns about y, tilt turns about the tray axis, the balls turn at half the pan angle
+const panG=new T.Group(),tiltG=new T.Group(),ballG=new T.Group();
+S.add(panG,ballG);tiltG.position.y=400;panG.add(tiltG);
+const parts=[],byId={},pickable=[];
+function part(id,o){o.id=id;o.home=o.obj.position.clone();o.from=new T.Vector3(...(o.from||[0,240,0]));o.ex=new T.Vector3(...(o.ex||[0,0,0]));o.lab=new T.Vector3(...(o.lab||[0,0,0]));o.sub=o.sub||0;o.stag=o.stag||0;o.p=1;o.k=1;o.t0=0;(o.par||S).add(o.obj);o.meshes=[];o.obj.traverse(m=>{if(m.isMesh&&m.material.userData&&m.material.userData.c){m.userData.part=o;o.meshes.push(m);pickable.push(m);}});parts.push(o);byId[id]=o;return o;}
+
+// step 1: base, two sheets with crossed corrugation
+part('base1',{name:'Đáy, tấm dưới',short:'Đáy: tấm 1',info:'bìa carton 5 lớp, lục giác cạnh 200 mm',li:'Đáy: 2 tấm bìa 5 lớp, lục giác cạnh 200 mm, sóng bìa vuông góc nhau',step:1,sub:0,sw:COL.carton,obj:grp(mk(hexG(200,4),COL.carton),stripes(true,4.25)),from:[0,240,0],lab:[90,4,90]});
+const b2=mk(hexG(200,4),COL.carton2);b2.position.y=4;
+part('base2',{name:'Đáy, tấm trên',short:'Đáy: tấm 2, sóng vuông góc',info:'dán chồng lên tấm dưới, sóng bìa vuông góc',step:1,sub:1,sw:COL.carton2,obj:grp(b2,stripes(false,8.25)),from:[0,240,0],lab:[-90,8,-90]});
+// step 2: outer wall, six faces of one folded strip
+for(let k=0;k<6;k++){const a=60*k,m=mk(new T.BoxGeometry(205.8,300,5),COL.carton);m.position.copy(P(175.7,a,150));m.rotation.y=(a+90)*D;const pv=P(250,a);
+part('w'+k,{name:'Vách ngoài, mặt '+(k+1),short:k?'':'Vách ngoài: 6 mặt',info:'dải bìa 1230 × 300, gấp thành 6 mặt 200 mm',li:k?'':'Vách ngoài: dải bìa 1230 × 300 (mép dán 30), gấp 6 mặt',step:2,stag:k,sw:COL.carton,obj:grp(m),from:[pv.x,0,pv.z],body:1,lab:P(176,a,300).toArray()});}
+// step 3: centre column and three partitions
+part('col',{name:'Cột tâm',short:'Cột tâm 20 × 20 × 292',info:'gỗ vuông 20 × 20 × 292 mm',li:'Cột tâm: gỗ vuông 20 × 20 × 292',step:3,sw:COL.wood,obj:grp(bx(20,292,20,COL.wood,0,154,0)),from:[0,420,0],lab:[0,300,0]});
+[30,150,270].forEach((a,i)=>{const m=bx(186,292,5,COL.carton,0,0,0);m.position.copy(P(103,a,154));m.rotation.y=a*D;
+part('pt'+i,{name:'Vách ngăn '+(i+1),short:i?'':'3 vách ngăn',info:'bìa 240 × 300, tai 20 mm ở hai đầu',li:i?'':'Vách ngăn ×3: bìa 240 × 300, tai 20 mm ở hai đầu',step:3,sub:1,stag:i,sw:COL.carton,obj:grp(m),from:[0,380,0],body:1,lab:P(150,a,300).toArray()});});
+// step 4: mica plate for the servo cluster
+part('mica',{name:'Đế mica',short:'Đế mica 100 × 100 × 6',info:'mica hoặc gỗ ép 5–6 mm, 100 × 100',li:'Đế servo: mica hoặc gỗ ép 5–6 mm, 100 × 100',step:4,sw:COL.mica,obj:grp(bx(100,6,100,COL.mica,0,303,0,{transparent:true,opacity:.85})),from:[0,200,0],lab:[48,306,48],cl:1});
+// step 5: pan servo, blocks, bearing, horn and platform
+part('eblk',{name:'2 khối gỗ kê tai servo pan',short:'Khối kê tai ×2',info:'gỗ, cao khoảng 28 mm: đo tai servo thật',li:'2 khối gỗ kê tai servo, cao khoảng 28 mm',step:5,sw:COL.wood,obj:grp(bx(6.6,28,19.7,COL.wood,-13.7,320,0),bx(6.6,28,19.7,COL.wood,33.7,320,0)),from:[0,200,0],ex:[0,40,0],lab:[-13.7,310,10],cl:1});
+part('pservo',{name:'Servo pan MG996R',short:'Servo pan',info:'40,7 × 19,7 × 42,9 mm; trục ở tâm đế; chỉ xoay, không gánh',li:'Servo pan MG996R 40,7 × 19,7 × 42,9 mm',step:5,stag:1,sw:COL.servo,obj:grp(bx(40.7,43,19.7,COL.servo,10,327.5,0),bx(54,2.5,19.7,COL.servo,10,335.25,0),cy(2.6,2.5,COL.steel,0,350.2,0)),from:[0,230,0],ex:[0,70,0],lab:[30,349,0],cl:1});
+part('blk',{name:'4 khối kê vòng bi',short:'Khối kê 40 mm ×4',info:'gỗ 12 × 12 × 40 mm; chỉnh theo độ dày vòng bi thật',li:'Khối kê vòng bi ×4: gỗ 12 × 12 × 40',step:5,sub:1,sw:COL.wood,obj:grp(...[[1,1],[1,-1],[-1,1],[-1,-1]].map(q=>bx(12,40,12,COL.wood,44*q[0],326,44*q[1]))),from:[0,220,0],ex:[0,40,0],lab:[44,330,44],cl:1});
+const bo={metalness:.2,roughness:.5};
+part('blo',{name:'Vòng bi mâm xoay, tấm dưới',short:'Vòng bi: tấm dưới (đứng yên)',info:'thép, khoảng 100 × 100 mm, bắt vào 4 khối kê',li:'Vòng bi mâm xoay khoảng 100 × 100 × 8 mm: tấm dưới, bi thép, tấm trên',step:5,sub:2,sw:COL.bear,obj:grp(at(mk(plateG(),COL.bear,bo),0,346,0),at(mk(raceG(),COL.bear,bo,1),0,347.5,0)),from:[0,200,0],ex:[0,150,0],lab:[50,347,-50],cl:1});
+const balls=new T.Group();for(let i=0;i<20;i++){const a=i/20*Math.PI*2;balls.add(at(mk(new T.SphereGeometry(2.6,12,8),COL.steel,{metalness:.5,roughness:.3},1),42.5*Math.cos(a),350,42.5*Math.sin(a)));}
+part('balls',{name:'Bi thép của vòng bi',short:'Bi thép',info:'lăn giữa hai tấm; vòng bi quay bằng nửa góc của mâm',step:5,sub:2,stag:1,sw:COL.steel,obj:balls,par:ballG,from:[0,200,0],ex:[0,185,0],lab:[-42.5,352,0],cl:1});
+part('bup',{name:'Vòng bi mâm xoay, tấm trên',short:'Vòng bi: tấm trên (quay)',info:'thép, bắt vào mặt dưới mâm, quay cùng mâm',step:5,sub:2,stag:2,sw:COL.bear,obj:grp(at(mk(plateG(),COL.bear,bo),0,352.5,0),at(mk(raceG(),COL.bear,bo,1),0,352.5,0)),par:panG,from:[0,200,0],ex:[0,220,0],lab:[-50,354,50],cl:1});
+part('phorn',{name:'Càng servo pan',short:'Càng servo pan',info:'bắt vào mặt dưới mâm, đúng tâm; ăn khớp với trục servo',li:'Càng servo pan (đi kèm servo)',step:5,sub:3,sw:COL.horn,obj:grp(at(horn('y'),0,352.5,0)),par:panG,from:[0,160,0],ex:[0,250,0],lab:[23,352,0],cl:1});
+part('plat',{name:'Mâm xoay',short:'Mâm xoay 210 × 60 × 6',info:'gỗ ép hoặc mica 5–6 mm; quay theo góc pan',li:'Mâm xoay: gỗ ép hoặc mica 210 × 60 × 6',step:5,sub:3,sw:COL.ply,obj:grp(bx(210,6,60,COL.ply,0,357,0)),par:panG,from:[0,160,0],ex:[0,290,0],lab:[100,360,30],cl:1});
+// step 6: uprights, tilt servo, horn, tray, bolt
+part('upr',{name:'2 trụ đứng',short:'Trụ đứng ×2',info:'gỗ 15 × 30 × 50 mm, ở hai đầu mâm',li:'Trụ đứng ×2: gỗ 15 × 30 × 50',step:6,sw:COL.wood,obj:grp(bx(15,50,30,COL.wood,-97.5,385,0),bx(15,50,30,COL.wood,97.5,385,0)),par:panG,from:[0,180,0],ex:[0,320,0],lab:[97.5,410,15],cl:1});
+part('tservo',{name:'Servo lật MG996R',short:'Servo lật',info:'bắt ở mặt ngoài trụ trái, trục xuyên qua trụ',li:'Servo lật MG996R',step:6,sub:1,sw:COL.servo,obj:grp(bx(42.9,19.7,40.7,COL.servo,-126.45,400,10),bx(2.5,19.7,54,COL.servo,-118.65,400,10),cy(2.6,17,COL.steel,-96.5,400,0,'x')),par:panG,from:[-150,0,0],ex:[-90,320,0],lab:[-126,410,10],cl:1,ml:1});
+part('thorn',{name:'Càng servo lật',short:'Càng servo lật',info:'lắp vào trục servo; tai trái của khay bắt vào đây',li:'Càng servo lật',step:6,sub:2,sw:COL.horn,obj:grp(at(horn('x',-1),-88.5,0,0)),par:tiltG,from:[60,0,0],ex:[-45,320,0],lab:[-88.5,23,0],cl:1});
+part('tray',{name:'Khay',short:'Khay Ø160',info:'mica mỏng hoặc bìa cứng 2 lớp, Ø160 mm, 2 tai 10 × 16 mm',li:'Khay: mica mỏng hoặc bìa cứng 2 lớp, Ø160 + 2 tai 10 × 16',step:6,sub:2,stag:1,sw:COL.tray,obj:grp(cy(80,3,COL.tray,0,0,0,null,64),bx(6,10,16,COL.tray,-83,0,0),bx(6,10,16,COL.tray,83,0,0)),par:tiltG,from:[0,200,0],ex:[0,360,0],lab:[40,1.5,-40],cl:1});
+part('bolt',{name:'Bu-lông M4 × 30, 2 long đen, 2 đai ốc',short:'Bu-lông M4 (trục tự do)',info:'xỏ qua trụ phải vào tai phải; 2 đai ốc khóa vào nhau, không siết vào tai khay',li:'Bu-lông M4 × 30, 2 long đen, 2 đai ốc',step:6,sub:3,sw:COL.steel,obj:grp(cy(2,33,COL.steel,98.5,400,0,'x',16),cy(4.4,.8,COL.steel,89.6,400,0,'x',20),cy(4.4,.8,COL.steel,105.4,400,0,'x',20),cy(4,3.2,COL.steel,107.6,400,0,'x',6),cy(4,3.2,COL.steel,110.8,400,0,'x',6),cy(4,2.8,COL.steel,116.4,400,0,'x',6)),par:panG,from:[130,0,0],ex:[70,320,0],lab:[112,404,0],cl:1,ml:1});
+// step 7: camera column, arm and camera board looking down
+part('camcol',{name:'Cột camera và tay ngang',short:'Cột camera',info:'gỗ vuông 20 × 20 × 700 và 20 × 20 × 220 mm',li:'Cột camera 20 × 20 × 700 và tay ngang 20 × 20 × 220',step:7,sw:COL.wood,obj:grp(bx(20,700,20,COL.wood,0,350,212),bx(20,20,220,COL.wood,0,670,102)),from:[0,0,300],lab:[0,690,212]});
+part('cam',{name:'Camera OV3660 trên board ESP32-S3',short:'Camera úp xuống',info:'úp xuống ngay trên tâm khay, mắt cách mặt khay khoảng 250 mm',li:'Board ESP32-S3 với camera OV3660, úp xuống',step:7,sub:1,sw:COL.cam,obj:grp(bx(27,3,57,COL.cam,0,658.5,8),cy(5,6,'#26272b',0,654,0),cy(3.2,.6,'#0d0e10',0,650.7,0)),from:[0,160,0],lab:[0,651,0]});
+const fov=new T.Mesh(new T.ConeGeometry(93.5,250,48,1,true),new T.MeshBasicMaterial({color:COL.cam,transparent:true,opacity:.13,depthWrite:false,side:T.DoubleSide}));fov.position.y=526;fov.raycast=()=>{};S.add(fov);
+// step 8: three HC-SR04 on bars, tilted 10 degrees toward the middle of each compartment
+const beamM=new T.MeshBasicMaterial({color:0x0f9d8a,transparent:true,opacity:.14,depthWrite:false,side:T.DoubleSide}),beams=[];
+CMP.forEach((c,i)=>{const g=new T.Group();g.position.copy(P(150,c.a,300));g.rotation.y=c.a*D;g.add(bx(20,5,190,COL.wood,0,2.5,0));
+const s=new T.Group();s.rotation.z=-10*D;s.position.y=-1;s.add(bx(20,1.6,45,COL.hc,0,-.8,0),cy(8,12,COL.steel,0,-7.6,13),cy(8,12,COL.steel,0,-7.6,-13));
+const bm=new T.Mesh(new T.ConeGeometry(38,290,32,1,true),beamM);bm.position.y=-13.6-145;bm.raycast=()=>{};s.add(bm);beams.push(bm);g.add(s);
+part('hc'+i,{name:'HC-SR04 của ngăn '+c.k,short:i?'':'HC-SR04 trên thanh ngang',info:'thanh 190 × 20 cách tâm 150 mm; cảm biến nghiêng 10° về giữa ngăn',li:i?'':'3 thanh cảm biến 190 × 20 và 3 HC-SR04',step:8,stag:i,sw:COL.hc,obj:g,from:[0,220,0],lab:[0,5,60]});});
+// compartment floors, coloured by Label
+CMP.forEach(c=>{const s=new T.Shape();s.moveTo(0,0);for(const a of[c.a-60,c.a,c.a+60])s.lineTo(200*Math.cos(a*D),200*Math.sin(a*D));s.closePath();const g=new T.ShapeGeometry(s);g.rotateX(-Math.PI/2);c.m=new T.Mesh(g,new T.MeshBasicMaterial({color:c.c,transparent:true,opacity:.34,depthWrite:false}));c.m.position.y=8.4;c.m.raycast=()=>{};S.add(c.m);});
+// load path (red) and motion (teal), drawn through solid parts
+const fM=c=>new T.MeshBasicMaterial({color:c,transparent:true,opacity:.95,depthTest:false});
+const redM=fM(0xd7263d),tealM=fM(0x0f9d8a),forceObjs=[];
+function arrowDown(par,x,y1,y2,z){const L=y1-y2-14,sh=new T.Mesh(new T.CylinderGeometry(2.4,2.4,L,10),redM),hd=new T.Mesh(new T.ConeGeometry(7,14,18),redM);sh.position.set(x,y2+14+L/2,z);hd.rotation.x=Math.PI;hd.position.set(x,y2+7,z);sh.renderOrder=hd.renderOrder=10;const g=grp(sh,hd);par.add(g);forceObjs.push(g);}
+function arc(par,rad,a0,a1,map){const pts=[];for(let i=0;i<=32;i++){const a=(a0+(a1-a0)*i/32)*D;pts.push(map(rad*Math.cos(a),rad*Math.sin(a)));}const tb=new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts),48,2,8,false),tealM),hd=new T.Mesh(new T.ConeGeometry(6,14,16),tealM);hd.position.copy(pts[32]);hd.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),pts[32].clone().sub(pts[30]).normalize());tb.renderOrder=hd.renderOrder=10;const g=grp(tb,hd);par.add(g);forceObjs.push(g);}
+arrowDown(panG,0,490,404,0);arrowDown(panG,-97.5,445,361,0);arrowDown(panG,97.5,445,361,0);
+for(const q of[[1,1],[1,-1],[-1,1],[-1,-1]])arrowDown(S,44*q[0],352,307,44*q[1]);
+arrowDown(S,0,298,180,0);
+arc(S,40,30,320,(u,v)=>new T.Vector3(u,342,-v));
+arc(panG,30,-40,220,(u,v)=>new T.Vector3(-70,400+v,u));
+forceObjs.forEach(o=>o.visible=false);
+// ---- state
+const st={mode:'steps',step:5,pan:0,tilt:0,E:0,Et:0,force:false,slow:true};
+let dirty=1,dark=false,fadeOn=false,tw=null,animOn=false,animT0=0,curSub=-1,queue=[],cur=null,phT=0,times={},item=null,hiP=null,hiT=0,lastLand=null,viewName='cl',userCam=false,viewsH=56;
+const landed=[];
+// ---- labels pinned to 3D points
+const labsEl=$('#labs'),LB=[];
+function addLab(text,obj,v,cls,show){const el=document.createElement('div');el.className='lab'+(cls?' '+cls:'');const i=document.createElement('i'),ln=document.createElement('b'),sp=document.createElement('span');ln.className='ln';sp.textContent=text;el.append(ln,i,sp);labsEl.appendChild(el);LB.push({el,sp,ln,obj,v:new T.Vector3(...v),show,on:false,w:0});}
+parts.forEach(p=>{if(p.short)addLab(p.short,p.obj,p.lab.toArray(),'',()=>(st.mode==='steps'&&p.step===st.step&&p.k>.98)||(st.mode==='ex'&&p.cl&&st.E>.3)||(st.mode==='mo'&&p.ml));});
+CMP.forEach(c=>addLab(c.k+' · '+c.n,S,P(165,c.a,300).toArray(),'k'+c.k,()=>st.mode==='mo'||(st.mode==='steps'&&st.step>=3)));
+addLab('sức nặng',panG,[0,494,0],'red',()=>st.force&&st.E<.05);
+addLab('servo pan chỉ xoay',S,[40,342,0],'teal',()=>st.force&&st.E<.05);
+addLab('servo lật chỉ lật',panG,[-70,434,0],'teal',()=>st.force&&st.E<.05);
+const tv=new T.Vector3();
+function placeLabs(){const W=stage.clientWidth,H=stage.clientHeight,list=[];
+for(const L of LB){let ok=L.show()&&L.obj.visible;if(ok){tv.copy(L.v);L.obj.localToWorld(tv);tv.project(cam);ok=tv.z<1&&Math.abs(tv.x)<1.02&&Math.abs(tv.y)<1.02;}
+if(!ok){if(L.on){L.el.style.display='none';L.on=false;}continue;}
+if(!L.on){L.el.style.display='block';L.on=true;}if(!L.w)L.w=L.sp.offsetWidth+2;list.push({L,x:(tv.x+1)/2*W,y:(1-tv.y)/2*H});}
+list.sort((a,b)=>a.y-b.y);const boxes=[],h=24;
+for(const it of list){const w=it.L.w;let lx=it.x+14;if(lx+w>W-8)lx=it.x-14-w;if(lx<8)lx=8;let ly=Math.max(viewsH,it.y-h/2);
+for(let n=0;n<12&&boxes.some(b=>lx<b.x+b.w+4&&lx+w+4>b.x&&ly<b.y+b.h+3&&ly+h+3>b.y);n++)ly+=h+4;
+boxes.push({x:lx,y:ly,w,h});const L=it.L;L.el.style.transform='translate('+it.x.toFixed(1)+'px,'+it.y.toFixed(1)+'px)';L.sp.style.transform='translate('+(lx-it.x).toFixed(1)+'px,'+(ly-it.y).toFixed(1)+'px)';
+const ex=(lx>it.x?lx:lx+w)-it.x,ey=ly+h/2-it.y;L.ln.style.width=Math.hypot(ex,ey).toFixed(1)+'px';L.ln.style.transform='rotate('+Math.atan2(ey,ex).toFixed(3)+'rad)';}}
+// ---- camera: orbit around a target, in plan angles (az) and angle from vertical (po)
+const V={tx:0,ty:372,tz:0,r:600,az:62,po:64};
+const PRE={all:{tx:0,ty:310,tz:0,r:1800,az:50,po:62},cl:{tx:0,ty:372,tz:0,r:600,az:62,po:64},tall:{tx:0,ty:340,tz:0,r:2100,az:50,po:66},top:{tx:0,ty:150,tz:0,r:1550,az:270,po:3},ex:{tx:0,ty:520,tz:0,r:1150,az:62,po:68},cl2:{tx:0,ty:360,tz:0,r:760,az:62,po:72},bear:{tx:0,ty:470,tz:0,r:700,az:40,po:97}};
+function camPlace(u){if(u)userCam=true;const a=V.az*D,p=V.po*D;cam.position.set(V.tx+V.r*Math.sin(p)*Math.cos(a),Math.max(25,V.ty+V.r*Math.cos(p)),V.tz-V.r*Math.sin(p)*Math.sin(a));cam.lookAt(V.tx,V.ty,V.tz);dirty=1;}
+function goView(n,inst){viewName=n;userCam=false;const b=Object.assign({},n==='axis'?{tx:0,ty:392,tz:0,r:660,az:st.pan,po:87}:PRE[n]);const asp=cam.aspect||1;if(asp<1)b.r*=Math.pow(1/asp,.75);
+if(inst||RM){Object.assign(V,b);tw=null;camPlace();return;}tw={a:Object.assign({},V),b,da:((b.az-V.az)%360+540)%360-180,t0:performance.now(),d:900};dirty=1;}
+const clampR=r=>Math.max(180,Math.min(3600,r));
+function panBy(dx,dy){cam.updateMatrixWorld();const k=V.r*.0011,rt=new T.Vector3().setFromMatrixColumn(cam.matrixWorld,0),up=new T.Vector3().setFromMatrixColumn(cam.matrixWorld,1);V.tx=Math.max(-600,Math.min(600,V.tx-rt.x*dx*k+up.x*dy*k));V.ty=Math.max(0,Math.min(900,V.ty-rt.y*dx*k+up.y*dy*k));V.tz=Math.max(-600,Math.min(600,V.tz-rt.z*dx*k+up.z*dy*k));}
+const ptrs=new Map();let moved=0,pinch0=0,mid0=null;
+cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});moved=0;tw=null;if(ptrs.size===2){const q=[...ptrs.values()];pinch0=Math.hypot(q[0].x-q[1].x,q[0].y-q[1].y);mid0={x:(q[0].x+q[1].x)/2,y:(q[0].y+q[1].y)/2};}});
+cv.addEventListener('pointermove',e=>{const p=ptrs.get(e.pointerId);if(!p)return;const dx=e.clientX-p.x,dy=e.clientY-p.y;p.x=e.clientX;p.y=e.clientY;moved+=Math.abs(dx)+Math.abs(dy);
+if(ptrs.size===1){if(e.shiftKey||(e.buttons&2))panBy(dx,dy);else{V.az-=dx*.35;V.po=Math.max(3,Math.min(115,V.po-dy*.3));}}
+else if(ptrs.size===2){const q=[...ptrs.values()],d=Math.hypot(q[0].x-q[1].x,q[0].y-q[1].y),m={x:(q[0].x+q[1].x)/2,y:(q[0].y+q[1].y)/2};if(pinch0&&d>0)V.r=clampR(V.r*pinch0/d);pinch0=d;if(mid0)panBy(m.x-mid0.x,m.y-mid0.y);mid0=m;}
+camPlace(1);});
+function ptrEnd(e){if(!ptrs.has(e.pointerId))return;ptrs.delete(e.pointerId);if(ptrs.size<2){pinch0=0;mid0=null;}if(e.type==='pointerup'&&ptrs.size===0&&moved<6)pick(e.clientX,e.clientY);}
+cv.addEventListener('pointerup',ptrEnd);cv.addEventListener('pointercancel',ptrEnd);
+cv.addEventListener('contextmenu',e=>e.preventDefault());
+cv.addEventListener('wheel',e=>{e.preventDefault();tw=null;V.r=clampR(V.r*Math.exp(e.deltaY*.0011));camPlace(1);},{passive:false});
+cv.addEventListener('dblclick',()=>goView(viewName));
+cv.addEventListener('keydown',e=>{const k=e.key;if(k==='ArrowLeft')V.az+=6;else if(k==='ArrowRight')V.az-=6;else if(k==='ArrowUp')V.po=Math.max(3,V.po-5);else if(k==='ArrowDown')V.po=Math.min(115,V.po+5);else if(k==='+'||k==='=')V.r=clampR(V.r*.88);else if(k==='-')V.r=clampR(V.r/.88);else return;e.preventDefault();tw=null;camPlace(1);});
+// ---- looks: colour or grey, faded body, highlight, part card
+const greyL=new T.Color('#cfcfcf'),greyD=new T.Color('#55565b');
+function tone(p,mode){const g=dark?greyD:greyL;p.meshes.forEach(m=>{const mt=m.material;mt.color.copy(mt.userData.c);if(mode==='grey')mt.color.lerp(g,.78);});}
+function retone(){parts.forEach(p=>tone(p,st.mode==='steps'&&p.step<st.step?'grey':'color'));dirty=1;}
+function setFade(on){fadeOn=on;$('#fade').setAttribute('aria-pressed',String(on));parts.forEach(p=>{if(!p.body)return;p.meshes.forEach(m=>{const mt=m.material;mt.transparent=on;mt.opacity=on?.16:1;mt.depthWrite=!on;mt.needsUpdate=true;if(m.userData.e)m.userData.e.visible=!on;m.castShadow=!on;});});dirty=1;}
+function hilite(p){if(hiP)hiP.meshes.forEach(m=>{m.material.emissive.setHex(0);m.material.emissiveIntensity=1;});hiP=p;hiT=performance.now();if(p)p.meshes.forEach(m=>m.material.emissive.setHex(0x6a4300));dirty=1;}
+const pk=$('#pick');
+function showPick(p){if(!p){pk.hidden=true;return;}pk.hidden=false;pk.querySelector('b').textContent=p.name;pk.querySelector('span').textContent=p.info;pk.querySelector('small').textContent='Lắp ở bước '+p.step+': '+STEPS[p.step-1].t;}
+const ray=new T.Raycaster(),mv=new T.Vector2();
+function shown(o){for(;o;o=o.parent)if(!o.visible)return false;return true;}
+function pick(cx,cy){const r=cv.getBoundingClientRect();mv.set((cx-r.left)/r.width*2-1,-(cy-r.top)/r.height*2+1);ray.setFromCamera(mv,cam);
+for(const h of ray.intersectObjects(pickable,false)){const m=h.object;if(!shown(m)||(m.material.transparent&&m.material.opacity<.3))continue;const p=m.userData.part;if(p){hilite(p);showPick(p);return;}}showPick(null);hilite(null);}
+// ---- Items and the sorting motion
+function makeItem(k){let g,hh;
+if(k==='A'){const m=mk(new T.SphereGeometry(26,20,14),'#7c9a35',{roughness:.9},1);m.scale.set(1.2,.42,.85);g=grp(m);hh=11;}
+else if(k==='B'){g=grp(cy(25,46,'#c7ced4',0,0,0,null,28,{metalness:.35,roughness:.4}),cy(25.4,16,'#c8323c',0,2,0,null,28,null,1));hh=23;}
+else{g=grp(bx(70,8,46,'#2e3560',0,0,0),bx(70.6,8.4,10,'#f2c14e',0,0,6));hh=4;}
+g.userData.hh=hh;return g;}
+function spawn(k){if(item)return;k=k||'ABC'[Math.floor(Math.random()*3)];const o=makeItem(k);o.position.set((Math.random()-.5)*30,1.5+o.userData.hh,(Math.random()-.5)*16);o.rotation.y=Math.random()*6.28;tiltG.add(o);item={o,k,vz:0,s:'tray'};dirty=1;}
+function clearLanded(){landed.forEach(o=>S.remove(o));landed.length=0;lastLand=null;dirty=1;}
+function hiDecal(k){CMP.forEach(c=>c.m.material.opacity=c.k===k?.62:.34);dirty=1;}
+function seq(k){return[{k:'tilt',to:0,tag:'back'},{k:'spawn',kind:k},{k:'wait',s:.3},{k:'pan',to:TG[k][0],tag:'pan'},{k:'tilt',to:TG[k][1],tag:'tilt'},{k:'witem',max:2.5,tag:'fall'},{k:'wait',s:.2},{k:'tilt',to:0,tag:'back'},{k:'done'}];}
+function fin(){if(cur.tag)times[cur.tag]=(times[cur.tag]||0)+phT;cur=null;}
+function report(o){const r=Math.hypot(o.position.x,o.position.z),a=(Math.atan2(-o.position.z,o.position.x)/D+360)%360;lastLand={r,c:CMP.find(c=>angDist(a,c.a)<60)};}
+function showTimes(){const t=k=>fmt(times[k]||0,2)+' s';$('#r-time').textContent='Lần thả vừa rồi, tính theo thời gian thật: quay pan '+t('pan')+', lật '+t('tilt')+', chờ Item rơi '+t('fall')+', trả khay '+t('back')+'. Servo được giả định quay 60° trong 0,17 s.';}
+const setT=(id,v)=>{const e=document.getElementById(id);if(e.textContent!==v)e.textContent=v;};
+function readout(){const at=Math.abs(st.tilt);let dir='khay nằm phẳng';if(at>=1){const a=((st.tilt>0?90:270)+st.pan)%360,c=CMP.find(c=>angDist(a,c.a)<60);dir=(c?'ngăn '+c.k:'đỉnh vách ngăn')+' ('+Math.round(a)+'°)';}
+const drop=80*Math.sin(at*D);setT('r-dir',dir);setT('r-drop',fmt(drop)+' mm');setT('r-gap',fmt(100-drop)+' mm');setT('r-slide',at>26.57?'có, đã quá 27°':'chưa');
+setT('r-land',lastLand?(lastLand.c?'ngăn '+lastLand.c.k:'trên vách')+', cách tâm '+fmt(lastLand.r/10,1)+' cm':'chưa thả');
+setT('pano',Math.round(st.pan)+'°');setT('tilto',(st.tilt>0?'+':'')+Math.round(st.tilt)+'°');}
+const panR=$('#pan'),tiltR=$('#tilt');
+function syncSliders(){panR.value=Math.round(st.pan);tiltR.value=Math.round(st.tilt);}
+// ---- one frame of motion; returns true while anything is still moving
+function update(dt,now){let act=false;
+if(tw){let t=Math.min(1,(now-tw.t0)/tw.d);const e=t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;for(const k of['tx','ty','tz','r','po'])V[k]=tw.a[k]+(tw.b[k]-tw.a[k])*e;V.az=tw.a.az+tw.da*e;camPlace();if(t>=1)tw=null;act=true;}
+for(const p of parts){if(p.p<1){const t=(now-p.t0)/800;if(t<0){p.obj.visible=false;p.k=0;}else{p.obj.visible=true;if(t>=1){p.p=1;p.k=1;}else p.k=1-Math.pow(1-t,3);}act=true;}}
+if(animOn){const n=(STEPS[st.step-1].s||[]).length,s=Math.min(n-1,Math.floor((now-animT0)/1000));if(s!==curSub){curSub=s;markSub();}if(parts.every(p=>p.p>=1)){animOn=false;curSub=-1;markSub();}act=true;}
+if(Math.abs(st.Et-st.E)>.0005){st.E+=(st.Et-st.E)*Math.min(1,dt*7);act=true;}else st.E=st.Et;
+for(const p of parts)p.obj.position.copy(p.home).addScaledVector(p.ex,st.E).addScaledVector(p.from,1-p.k);
+const fv=st.force&&st.E<.05;forceObjs.forEach(o=>o.visible=fv);
+const sdt=dt*(st.slow?.25:1);
+if(!cur&&queue.length){cur=queue.shift();phT=0;}
+if(cur){act=true;phT+=sdt;const k=cur.k;
+if(k==='pan'||k==='tilt'){const d=cur.to-st[k],sp=SPD*sdt;if(Math.abs(d)<=sp){st[k]=cur.to;fin();}else st[k]+=Math.sign(d)*sp;syncSliders();}
+else if(k==='wait'){if(phT>=cur.s)fin();}
+else if(k==='spawn'){times={};spawn(cur.kind);hiDecal(cur.kind);fin();}
+else if(k==='witem'){if(!item||phT>=cur.max)fin();}
+else if(k==='done'){hiDecal(null);showTimes();fin();}}
+panG.rotation.y=st.pan*D;ballG.rotation.y=st.pan*D/2;tiltG.rotation.x=-st.tilt*D;
+if(item){act=true;const o=item.o;
+if(item.s==='tray'){const th=Math.abs(st.tilt)*D,gz=-Math.sign(st.tilt)*G*Math.sin(th),fr=MU*G*Math.cos(th);
+if(item.vz===0){if(Math.abs(gz)>fr)item.vz=(gz-Math.sign(gz)*fr)*sdt;}else{const nv=item.vz+(gz-Math.sign(item.vz)*fr)*sdt;item.vz=Math.sign(nv)!==Math.sign(item.vz)?0:nv;}
+o.position.z+=item.vz*sdt;
+if(Math.abs(o.position.z)>80){panG.updateMatrixWorld(true);item.vel=new T.Vector3(0,0,Math.sign(item.vz)).transformDirection(tiltG.matrixWorld).multiplyScalar(Math.abs(item.vz));S.attach(o);item.s='air';item.spin=[(Math.random()-.5)*5,(Math.random()-.5)*3,(Math.random()-.5)*5];}}
+else{item.vel.y-=G*sdt;o.position.addScaledVector(item.vel,sdt);o.rotation.x+=item.spin[0]*sdt;o.rotation.y+=item.spin[1]*sdt;o.rotation.z+=item.spin[2]*sdt;
+if(o.position.y-o.userData.hh<=8.6){o.position.y=8.6+o.userData.hh;o.rotation.x=0;o.rotation.z=0;landed.push(o);if(landed.length>15)S.remove(landed.shift());report(o);item=null;}}}
+if(hiP){const t=(now-hiT)/1000;if(t>2.6)hilite(null);else{const k=.45+.4*Math.sin(t*7);hiP.meshes.forEach(m=>m.material.emissiveIntensity=k);act=true;}}
+if(act&&st.mode==='mo')readout();
+return act;}
+// ---- the step panel
+const chips=$('#chips');
+STEPS.forEach((s,i)=>{const b=document.createElement('button');b.type='button';b.textContent=i+1;b.title=s.t;b.setAttribute('aria-label','Bước '+(i+1)+': '+s.t);b.onclick=()=>showStep(i+1,true);chips.appendChild(b);});
+function markSub(){[...$('#st-s').children].forEach((li,i)=>li.classList.toggle('on',i===curSub));}
+function renderStep(){const s=STEPS[st.step-1];$('#st-t').textContent=st.step+' · '+s.t;$('#st-d').textContent=s.d;$('#st-c').textContent=s.c;
+const ol=$('#st-s');ol.textContent='';(s.s||[]).forEach(x=>{const li=document.createElement('li');li.textContent=x;ol.appendChild(li);});ol.hidden=!s.s;
+const ul=$('#st-p');ul.textContent='';const ps=parts.filter(p=>p.step===st.step&&p.li);
+if(!ps.length){const li=document.createElement('li');li.textContent='Không có chi tiết mới: bước này chỉ thử.';ul.appendChild(li);}
+ps.forEach(p=>{const li=document.createElement('li'),sw=document.createElement('span');sw.className='sw';sw.style.background=p.sw;li.append(sw,document.createTextNode(p.li));li.onmouseenter=()=>hilite(p);ul.appendChild(li);});
+[...chips.children].forEach((b,i)=>{if(i+1===st.step)b.setAttribute('aria-current','step');else b.removeAttribute('aria-current');});
+$('#prev').disabled=st.step===1;$('#next').disabled=st.step===STEPS.length;$('#run3').hidden=st.step!==STEPS.length;}
+function showStep(n,anim){st.step=n;const now=performance.now()+250;let any=false;
+parts.forEach(p=>{if(p.step>n){p.obj.visible=false;p.p=1;p.k=1;return;}p.obj.visible=true;tone(p,p.step<n?'grey':'color');
+if(p.step===n&&anim&&!RM){p.p=0;p.k=0;p.t0=now+p.sub*1000+p.stag*140;p.obj.visible=false;any=true;}else{p.p=1;p.k=1;}});
+CMP.forEach(c=>c.m.visible=n>=3);fov.visible=n===7;beams.forEach(b=>b.visible=n===8);
+animOn=any;animT0=now;curSub=-1;renderStep();markSub();goView(STEPS[n-1].v);dirty=1;}
+// ---- the three modes
+const tabs=[...document.querySelectorAll('.tabs button')],exr=$('#exr'),exo=$('#exo');
+function setForce(on){st.force=on;const b=$('#force');b.setAttribute('aria-pressed',String(on));b.textContent=on?'Ẩn đường truyền lực':'Hiện đường truyền lực';dirty=1;}
+function setMode(m){st.mode=m;tabs.forEach(b=>b.setAttribute('aria-selected',String(b.dataset.m===m)));$('#p-steps').hidden=m!=='steps';$('#p-ex').hidden=m!=='ex';$('#p-mo').hidden=m!=='mo';
+queue=[];cur=null;if(m!=='ex'){st.Et=0;setForce(false);}hiDecal(null);
+if(m==='steps'){if(item){item.o.parent.remove(item.o);item=null;}clearLanded();queue=[{k:'tilt',to:0},{k:'pan',to:0}];setFade(false);showStep(st.step,false);return;}
+parts.forEach(p=>{p.p=1;p.k=1;p.obj.visible=true;tone(p,'color');});CMP.forEach(c=>c.m.visible=true);fov.visible=false;beams.forEach(b=>b.visible=false);animOn=false;
+if(m==='ex'){queue=[{k:'tilt',to:0}];st.Et=exr.value/100;setFade(true);goView('ex');}else{setFade(true);goView('all');readout();}
+dirty=1;}
+tabs.forEach(b=>b.onclick=()=>setMode(b.dataset.m));
+$('#prev').onclick=()=>showStep(Math.max(1,st.step-1),true);$('#next').onclick=()=>showStep(Math.min(STEPS.length,st.step+1),true);$('#replay').onclick=()=>showStep(st.step,true);
+$('#run3').onclick=()=>{clearLanded();queue=[...seq('A'),...seq('B'),...seq('C')];cur=null;};
+exr.oninput=()=>{st.Et=exr.value/100;exo.textContent=exr.value+'%';if(st.Et>.05&&st.force)setForce(false);dirty=1;};
+$('#force').onclick=()=>{setForce(!st.force);if(st.force){exr.value=0;exr.oninput();goView('cl2');}};
+const lay=$('#layers');
+LAYERS.forEach(([id,n,d])=>{const p=byId[id],li=document.createElement('li'),b=document.createElement('button'),sw=document.createElement('span'),bn=document.createElement('b'),sm=document.createElement('small');b.type='button';sw.className='sw';sw.style.background=p.sw;bn.textContent=n;sm.textContent=d;b.append(sw,bn,sm);const go=()=>{hilite(p);showPick(p);};b.onmouseenter=go;b.onfocus=go;b.onclick=go;li.appendChild(b);lay.appendChild(li);});
+panR.oninput=()=>{queue=[];cur=null;st.pan=+panR.value;readout();dirty=1;};
+tiltR.oninput=()=>{queue=[];cur=null;st.tilt=+tiltR.value;readout();dirty=1;};
+document.querySelectorAll('.sortbtns button').forEach(b=>b.onclick=()=>{queue=seq(b.dataset.k);cur=null;});
+$('#drop').onclick=()=>spawn();$('#clear').onclick=()=>{clearLanded();readout();};
+$('#slow').onchange=e=>{st.slow=e.target.checked;};
+document.querySelectorAll('#views [data-v]').forEach(b=>b.onclick=()=>goView(b.dataset.v));
+$('#fade').onclick=()=>setFade(!fadeOn);
+document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{const g=b.dataset.go;stage.scrollIntoView({behavior:RM?'auto':'smooth',block:'start'});
+if(g==='force'){setMode('ex');exr.value=0;exr.oninput();setForce(true);goView('cl2');}
+else if(g==='bear'){setMode('ex');exr.value=70;exr.oninput();goView('bear');hilite(byId.balls);showPick(byId.balls);}
+else{setMode('mo');queue=[{k:'tilt',to:0},{k:'wait',s:.3},{k:'tilt',to:50},{k:'wait',s:.8},{k:'tilt',to:-50},{k:'wait',s:.8},{k:'tilt',to:0}];goView('axis');}});
+// ---- theme, size, loop
+function theme(){let bg=getComputedStyle(stage).backgroundColor;if(!bg||/rgba\(0, 0, 0, 0\)|transparent/.test(bg))bg='#efe3cf';const c=new T.Color();c.setStyle(bg);R.setClearColor(c,1);dark=.2126*c.r+.7152*c.g+.0722*c.b<.35;
+edgeM.color.set(dark?0xe9e4d8:0x222222);edgeM.opacity=dark?.2:.3;stripeM.color.set(dark?0x2a2016:0x8a6a3a);gnd.material.opacity=dark?.4:.18;hemi.groundColor.set(dark?0x3a342a:0x8a7a62);retone();}
+new MutationObserver(theme).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',theme);
+const ro=new ResizeObserver(()=>{const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();viewsH=$('#views').offsetHeight+18;LB.forEach(L=>L.w=0);if(!userCam)goView(viewName,true);dirty=1;});
+ro.observe(stage);
+theme();setMode('steps');showStep(5,true);readout();msg.hidden=true;
+let last=performance.now();
+function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,Math.max(0,(now-last)/1000));last=now;const act=update(dt,now);if(act||dirty){R.render(S,cam);placeLabs();dirty=0;}}
+requestAnimationFrame(frame);
+}
+}
+</script>
+</body>
+</html>
