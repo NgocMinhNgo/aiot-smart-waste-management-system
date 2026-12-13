@@ -54,7 +54,12 @@ def main():
     parser.add_argument("--root", type=Path, default=Path("data/raw"))
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--calibration-count", type=int, default=0)
+    parser.add_argument("--size", type=int, choices=(160, 224))
+    parser.add_argument("--calibration-v3", action="store_true",
+                        help="Use the reviewed training subset with the frozen V2 checkpoint")
     args = parser.parse_args()
+    if args.calibration_v3 and (not args.manifest or args.calibration_count):
+        parser.error("Use --manifest data/split.csv and omit --calibration-count with --calibration-v3")
     if args.calibration_count < 0 or (args.calibration_count and not args.manifest):
         parser.error("Calibration needs a manifest and nonnegative sample count")
     import onnx
@@ -63,7 +68,7 @@ def main():
     args.out.mkdir(parents=True, exist_ok=False)
     model, meta = load_checkpoint(args.checkpoint)
     config = meta["config"]
-    size = config["size"]
+    size = args.size or config["size"]
     torch.set_num_threads(config["cpu_threads"])
     rows = []
     if args.manifest:
@@ -77,7 +82,12 @@ def main():
     graph = onnx.load(path)
     onnx.checker.check_model(graph)
     session = ort.InferenceSession(str(path), providers=["CPUExecutionProvider"])
-    parity_rows = [row for row in rows if row["split"] == "validation"][:12]
+    rng = random.Random(42)
+    groups = [[r for r in rows if r["split"] == "validation" and r["label"] == label]
+              for label in LABELS]
+    for group in groups:
+        rng.shuffle(group)
+    parity_rows = [g[i] for i in range(10) for g in groups if i < len(g)]
     example = [sample(row, args.root, size) for row in parity_rows]
     if not example:
         example = [tensor.numpy()[0], np.random.default_rng(42).normal(size=tensor.shape[1:]).astype("float32")]
@@ -106,6 +116,9 @@ def main():
             np.save(golden / f"{i:02}-input.npy", pixels)
             np.save(golden / f"{i:02}-logits.npy", session.run(["logits"], {"pixels": pixels})[0])
     cal = calibration_rows(rows, args.calibration_count, config["seed"]) if args.calibration_count else []
+    if args.calibration_v3:
+        from .manifests import build
+        cal = build(args.manifest.parent)["calibration-v3"]
     if cal:
         np.save(args.out / "calibration.npy", np.stack([sample(row, args.root, size) for row in cal]))
         write_json(args.out / "calibration.json", [
@@ -124,6 +137,8 @@ def main():
         "cpu_onnx_forward_only_ms": {
             "p50": statistics.median(timings), "p95": float(np.percentile(timings, 95))},
     }
+    if cal:
+        result["calibration_sha256"] = sha256(args.out / "calibration.npy")
     write_json(args.out / "metadata.json", result)
     print(json.dumps(result, indent=2))
 

@@ -1,0 +1,101 @@
+{
+  "split": "validation",
+  "size": 160,
+  "stratified_subset": false,
+  "fp32": {
+    "samples": 3639,
+    "accuracy": 0.9648255015114042,
+    "macro_f1": 0.9617036522904884,
+    "classes": {
+      "organic": {
+        "precision": 0.9820705610179294,
+        "recall": 0.9625850340136054,
+        "f1": 0.9722301746349843,
+        "support": 1764
+      },
+      "recyclable": {
+        "precision": 0.9520599250936329,
+        "recall": 0.96875,
+        "f1": 0.9603324518322629,
+        "support": 1312
+      },
+      "non_recyclable": {
+        "precision": 0.9426086956521739,
+        "recall": 0.9626998223801065,
+        "f1": 0.9525483304042179,
+        "support": 563
+      }
+    },
+    "labels": [
+      "organic",
+      "recyclable",
+      "non_recyclable"
+    ],
+    "confusion_matrix_rows_true_cols_pred": [
+      [
+        1698,
+        47,
+        19
+      ],
+      [
+        27,
+        1271,
+        14
+      ],
+      [
+        4,
+        17,
+        542
+      ]
+    ]
+  },
+  "ppq_simulated": {
+    "samples": 3639,
+    "accuracy": 0.8749656499038198,
+    "macro_f1": 0.8465896916665718,
+    "classes": {
+      "organic": {
+        "precision": 0.9463414634146341,
+        "recall": 0.8798185941043084,
+        "f1": 0.9118683901292597,
+        "support": 1764
+      },
+      "recyclable": {
+        "precision": 0.8011472275334608,
+        "recall": 0.958079268292683,
+        "f1": 0.8726136758070114,
+        "support": 1312
+      },
+      "non_recyclable": {
+        "precision": 0.872093023255814,
+        "recall": 0.6660746003552398,
+        "f1": 0.7552870090634441,
+        "support": 563
+      }
+    },
+    "labels": [
+      "organic",
+      "recyclable",
+      "non_recyclable"
+    ],
+    "confusion_matrix_rows_true_cols_pred": [
+      [
+        1552,
+        162,
+        50
+      ],
+      [
+        50,
+        1257,
+        5
+      ],
+      [
+        38,
+        150,
+        375
+      ]
+    ]
+  },
+  "changed": 413,
+  "macro_f1_drop_pp": 11.511396062391654
+}

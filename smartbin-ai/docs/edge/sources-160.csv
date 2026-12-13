@@ -1,0 +1,9 @@
+source,total,fp_correct,int_correct,lost,recovered,int_N_to_R
+Food Waste Dataset,18,16,14,2,0,0
+Fruits-360,20,20,20,0,0,0
+Indian Urban and Rural Waste Detection Dataset,124,118,91,28,1,22
+PackWISE,337,335,231,104,0,88
+RealWaste,587,565,505,67,7,25
+TACO,23,23,21,2,0,1
+TrashNet,375,360,350,16,6,14
+Waste Classification Data v2,2155,2074,1952,148,26,0
