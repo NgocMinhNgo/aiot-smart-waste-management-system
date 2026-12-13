@@ -1,5 +1,7 @@
 # SmartBin AI
 
+[Bàn giao, dữ liệu và kết quả INT8](docs/edge/README.md) · [Hệ thống](../README.md)
+
 Phân loại ảnh RGB thành `organic`, `recyclable` hoặc `non_recyclable`. Baseline hiện tại dùng MobileNetV2, ảnh đầu vào 224×224 và checkpoint tốt nhất ở epoch 9. Trên 3.651 ảnh test, accuracy đạt **97,45%**, macro-F1 **97,29%**. Có 9 trong 582 ảnh tồn dư bị phân sang tái chế. [Kết quả, cấu hình và dự đoán từng ảnh](docs/baselines/baseline-v2-evalfix/metrics.json)
 
 ## Dữ liệu và checkpoint
