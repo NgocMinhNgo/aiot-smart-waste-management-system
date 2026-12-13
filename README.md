@@ -33,7 +33,15 @@ py -3.12 -m smartbin.manifests
 py -3.12 -m unittest discover -s tests -p test_manifests.py -v
 ~~~
 
-Để chạy AI, lấy đúng bộ ảnh hoặc checkpoint từ người phụ trách AI theo [hướng dẫn](smartbin-ai/docs/edge/README.md). Không commit ảnh, file nén, môi trường ảo hoặc trọng số vào repo.
+## Chạy AI ngay sau khi clone
+
+Repo có sẵn [checkpoint, ONNX và ESP-DL](smartbin-ai/models/README.md). Từ thư mục gốc trên Windows có Python 3.12 x64, chạy lệnh sau để tạo môi trường CPU riêng, kiểm tra model và mở API tại http://127.0.0.1:8000/docs.
+
+~~~powershell
+powershell.exe -NoProfile -File .\smartbin-ai\start-api.ps1
+~~~
+
+Nếu máy chặn script, dùng [lệnh cài thủ công](smartbin-ai/README.md). Dùng Ctrl+C để dừng. [Kiểm thử JPEG và giao tiếp với backend](smartbin-ai/models/README.md). Chỉ cần xin bộ ảnh riêng khi train, đánh giá dataset hoặc tạo lại calibration. Giữ ảnh, cache, ZIP và các lần train cá nhân ngoài Git.
 
 ## Mốc tích hợp
 

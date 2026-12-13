@@ -80,7 +80,13 @@ def app_from_env():
 
     from .models import load_checkpoint, preprocess
 
-    path = Path(os.environ["SMARTBIN_CHECKPOINT"])
+    bundled = Path(__file__).resolve().parents[1] / "models" / "best.pt"
+    path = Path(os.environ.get("SMARTBIN_CHECKPOINT") or bundled)
+    if path.resolve() == bundled.resolve():
+        import json
+        manifest = json.loads(bundled.with_name("manifest.json").read_text(encoding="utf-8"))
+        if sha256(path) != manifest["files_sha256"]["best.pt"]:
+            raise ValueError("Bundled checkpoint checksum mismatch")
     torch.set_num_threads(int(os.getenv("SMARTBIN_CPU_THREADS", "4")))
     model, meta = load_checkpoint(path)
     size = meta["config"]["size"]

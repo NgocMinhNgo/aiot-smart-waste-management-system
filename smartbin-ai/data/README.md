@@ -49,9 +49,9 @@ $py = ".\.venvs\smartbin\Scripts\python.exe"
 & $py -m smartbin.data --root data/tray near data/tray/review.csv --out data/tray/near.csv
 # Duyệt từng cặp gần trùng trong near.csv, ghi decision theo mẫu.
 & $py -m smartbin.data --root data/tray split data/tray/review.csv --near-review data/tray/near.csv --seed 42 --out data/tray/split.csv
-& $py -m smartbin.evaluate --checkpoint runs/baseline-v2-evalfix/best.pt --root data/tray --manifest data/tray/split.csv --training-manifest data/split.csv --split real_validation --sweep --out runs/tray-validation
+& $py -m smartbin.evaluate --checkpoint models/best.pt --root data/tray --manifest data/tray/split.csv --training-manifest data/split.csv --split real_validation --sweep --out runs/tray-validation
 # Thay 0.80 bằng ngưỡng đã chốt từ real_validation.
-& $py -m smartbin.evaluate --checkpoint runs/baseline-v2-evalfix/best.pt --root data/tray --manifest data/tray/split.csv --training-manifest data/split.csv --split real_test --threshold 0.80 --out runs/tray-test
+& $py -m smartbin.evaluate --checkpoint models/best.pt --root data/tray --manifest data/tray/split.csv --training-manifest data/split.csv --split real_test --threshold 0.80 --out runs/tray-test
 ~~~
 
 Bucket dev nếu có cần đủ ba nhãn. Manifest huấn luyện ghi trong checkpoint được dùng để phát hiện ảnh trùng SHA-256 và ID vật/phiên trùng tên nguồn khi đánh giá bằng manifest độc lập. Chỉ mở kết quả real_test sau khi chốt cấu hình model và ngưỡng theo real_validation.

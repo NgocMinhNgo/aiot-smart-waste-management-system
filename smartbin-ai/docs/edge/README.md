@@ -33,11 +33,11 @@ py -3.12 -m smartbin.manifests --out runs/manifests
 
 Script tạo split-v3.csv, split-tray-v5.csv và calibration-v3.csv. Với thí nghiệm train riêng, thay --manifest và --out trong [lệnh baseline](../../README.md). Giữ split.csv gốc cho checkpoint V2. Đã xem lỗi test khi lọc ảnh nên không dùng V3/V5 để chứng minh khả năng tổng quát của V2. Sau khi hoàn thành audit, train lại từ ImageNet rồi đánh giá độc lập bằng vật mới.
 
-## File cần lấy riêng
+## Model có sẵn và dữ liệu cần lấy riêng
 
-- Xem báo cáo và dựng manifest chỉ cần Git. Để chạy API cần best.pt tại runs/baseline-v2-evalfix/best.pt, SHA-256 `da0fa2148eac86e5f489dba62dd17e382be9e0017eedf1ae9bf662f04ae31d98`. Kiểm bằng Get-FileHash.
+- Xem báo cáo và dựng manifest chỉ cần Git. API dùng [models/best.pt](../../models/README.md) có sẵn, SHA-256 `da0fa2148eac86e5f489dba62dd17e382be9e0017eedf1ae9bf662f04ae31d98`. Kiểm bằng Get-FileHash.
 - Để train hoặc đánh giá, lấy bộ JPEG chuẩn hóa V2 đúng cấu trúc data/images/<nguồn>/<nhãn> từ nhóm theo quyền sử dụng. Manifest chứa đường dẫn và hash. Tải lại ảnh thô từ từng nguồn chưa đủ tái tạo các crop.
-- Để thử bo có thể lấy model.espdl của lần chạy 20261213-024608 cùng metadata, kiểm hash theo ptq-224.json hoặc ptq-160.json. Hoặc tự xuất lại theo EDGE.md. Model cũ chỉ dùng kiểm chứng kỹ thuật.
+- Để thử bo dùng hai file .espdl của lần chạy 20261213-024608 cùng manifest.json trong models/, kiểm hash theo ptq-224.json hoặc ptq-160.json. Hoặc tự xuất lại theo EDGE.md. Model cũ chỉ dùng kiểm chứng kỹ thuật.
 
 ## Việc tiếp theo theo thứ tự
 

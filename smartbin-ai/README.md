@@ -8,7 +8,7 @@ Phân loại ảnh RGB thành `organic`, `recyclable` hoặc `non_recyclable`. B
 
 - Đặt bộ ảnh baseline tại `data/images/`, giữ cấu trúc thư mục theo nguồn và nhãn. `data/split.csv` là manifest dùng cho checkpoint hiện tại.
 - Chép ảnh tự chụp vào `data/tray/images/`. Đặt tên thư mục theo phiên và vật, ví dụ `data/tray/images/day01/b001/01.jpg`. [Gán nhãn và đánh giá ảnh khay](data/README.md#bổ-sung-và-kiểm-thử-ảnh-khay-thật)
-- Đặt checkpoint đã lưu từ PC GPU tại `runs/baseline-v2-evalfix/best.pt` nếu muốn chạy inference ngay.
+- [models/best.pt](models/README.md) đã có sẵn. Chạy API bằng CPU không cần ảnh train hoặc tải trọng số ImageNet.
 
 ## Cài và chạy
 
@@ -35,7 +35,8 @@ $env:TORCH_HOME = Join-Path $PWD ".cache\torch"
 ### Chạy API trên laptop
 
 ~~~powershell
-$env:SMARTBIN_CHECKPOINT = (Resolve-Path "runs/baseline-v2-evalfix/best.pt").Path
+$env:SMARTBIN_CHECKPOINT = (Resolve-Path "models/best.pt").Path
+& $py -m smartbin.check_bundle
 & $py -m uvicorn smartbin.service:app_from_env --factory --host 127.0.0.1 --port 8000
 ~~~
 

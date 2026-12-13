@@ -7,7 +7,7 @@ py -3.12 -m venv .venvs/smartbin-edge
 $edge = "./.venvs/smartbin-edge/Scripts/python.exe"
 & $edge -m pip install -r requirements-edge.txt
 & $edge -m pip check
-& $edge -m smartbin.export --checkpoint runs/baseline-v2-evalfix/best.pt --manifest data/split.csv --root data/images --size 224 --calibration-count 192 --out runs/onnx224
+& $edge -m smartbin.export --checkpoint models/best.pt --manifest data/split.csv --root data/images --size 224 --calibration-count 192 --out runs/onnx224
 & $edge -m smartbin.espdl_ptq --bundle runs/onnx224 --out runs/int8-224 --count -1
 ~~~
 
@@ -47,4 +47,4 @@ $py = ".\.venvs\smartbin\Scripts\python.exe"
 & $py -m smartbin.export --checkpoint runs/student-tiny-v2/best.pt --root data/images --manifest data/split.csv --calibration-count 192 --out runs/student-tiny-onnx
 ~~~
 
-Để thử distillation, dùng một run mới và thêm `--teacher runs/baseline-v2-evalfix/best.pt --alpha 0.5 --temperature 3` vào lệnh train student. Cả hai checkpoint dùng chung manifest công khai trong thí nghiệm này. Bắt đầu bằng thử student không teacher để có kết quả đối chiếu.
+Để thử distillation, dùng một run mới và thêm `--teacher models/best.pt --alpha 0.5 --temperature 3` vào lệnh train student. Cả hai checkpoint dùng chung manifest công khai trong thí nghiệm này. Bắt đầu bằng thử student không teacher để có kết quả đối chiếu.

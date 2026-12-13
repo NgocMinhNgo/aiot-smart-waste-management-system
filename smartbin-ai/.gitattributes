@@ -1,1 +1,5 @@
 data/split.csv -text
+
+models/*.pt binary
+models/*.onnx binary
+models/*.espdl binary

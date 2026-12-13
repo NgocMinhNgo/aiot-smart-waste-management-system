@@ -1,0 +1,82 @@
+{
+  "modelVersion": "baseline-v2-evalfix",
+  "epoch": 9,
+  "run": "20261213-024608",
+  "files_sha256": {
+    "best.pt": "da0fa2148eac86e5f489dba62dd17e382be9e0017eedf1ae9bf662f04ae31d98",
+    "mobilenet-v2-224.espdl": "2249c98c8c35795682da68b145d00c53a102a28c665f0a79e292a287e1a33c1b",
+    "mobilenet-v2-224.onnx": "d341d0e6872ad84207da06fdbe1b96fbc3383f688221debedddda83064134bc6",
+    "mobilenet-v2-160.espdl": "8d028bc24f5ba9d6d1afa78fa1e8a047d429232b3bf7f79d056a56d7a84268ae",
+    "mobilenet-v2-160.onnx": "fc2e282bda8bb1346d1075ba1991e4550ce823bc21fa32ccc6cf0040943c22af"
+  },
+  "variants": {
+    "224": {
+      "onnx_nchw": [
+        1,
+        3,
+        224,
+        224
+      ],
+      "onnx_dtype": "float32",
+      "onnx_opset": 18,
+      "pre_simplification_sha256": "038973ac6b47877b1d93bd2a6983170d1523d0b5ea8a4d5c404601ec3b1cee89",
+      "espdl_target": "esp32s3",
+      "espdl_input_nhwc": [
+        1,
+        224,
+        224,
+        3
+      ],
+      "espdl_input_dtype": "int8",
+      "espdl_input_exponent": -6,
+      "espdl_logits_dtype": "int8",
+      "espdl_logits_exponent": -3
+    },
+    "160": {
+      "onnx_nchw": [
+        1,
+        3,
+        160,
+        160
+      ],
+      "onnx_dtype": "float32",
+      "onnx_opset": 18,
+      "pre_simplification_sha256": "ba049d564b8fd3b8944a2d7254ce0acbdb07929eaa63a4ac7516ec8619da6234",
+      "espdl_target": "esp32s3",
+      "espdl_input_nhwc": [
+        1,
+        160,
+        160,
+        3
+      ],
+      "espdl_input_dtype": "int8",
+      "espdl_input_exponent": -6,
+      "espdl_logits_dtype": "int8",
+      "espdl_logits_exponent": -2
+    }
+  },
+  "labels": [
+    "organic",
+    "recyclable",
+    "non_recyclable"
+  ],
+  "preprocess_version": "rgb-letterbox-bilinear-v1",
+  "input_color": "RGB",
+  "mean": [
+    0.485,
+    0.456,
+    0.406
+  ],
+  "std": [
+    0.229,
+    0.224,
+    0.225
+  ],
+  "scale": 255,
+  "pad": [
+    114,
+    114,
+    114
+  ],
+  "manifest_sha256": "5e8751951f497e66e88013213a1cbffdd83de36022feacb69cc32192e7d6e65c"
+}
