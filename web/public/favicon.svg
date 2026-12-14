@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- The SmartBin mark, simplified so it still reads at 16 px. -->
+  <rect width="64" height="64" rx="17" fill="#2fc79f"/>
+  <path d="M32 21v-6" fill="none" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round"/>
+  <path d="M32 15.500c-4.500-5.500-10-5-12.500-1 4 4.500 9.500 4.500 12.500 1z" fill="#ffffff"/>
+  <path d="M32 15.500c4.500-5.500 10-5 12.500-1-4 4.500-9.500 4.500-12.500 1z" fill="#ffffff"/>
+  <rect x="13" y="19.500" width="38" height="7" rx="3.500" fill="#ffffff"/>
+  <path d="M17.500 31q0-2.500 2.500-2.500h24q2.500 0 2.500 2.500l-2.300 18.500q-.6 4.500-5 4.500H24.800q-4.400 0-5-4.500z" fill="#ffffff"/>
+  <circle cx="26" cy="38.500" r="3" fill="#2f2623"/>
+  <circle cx="38" cy="38.500" r="3" fill="#2f2623"/>
+  <path d="M27.500 44.500q4.500 4.200 9 0" fill="none" stroke="#2f2623" stroke-width="2.400" stroke-linecap="round"/>
+</svg>
