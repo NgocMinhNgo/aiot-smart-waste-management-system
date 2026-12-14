@@ -6,6 +6,9 @@ from sklearn.metrics import accuracy_score, confusion_matrix, precision_recall_f
 
 from . import LABELS
 
+# Confidence thresholds shown side by side when one has to be chosen on validation data.
+SWEEP_THRESHOLDS = (0, 0.5, 0.6, 0.7, 0.8, 0.85, 0.9, 0.95, 0.99)
+
 
 def summarize(expected, predicted, confidence, threshold=None):
     ids = range(len(LABELS))

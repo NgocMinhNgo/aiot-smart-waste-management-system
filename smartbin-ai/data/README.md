@@ -54,4 +54,35 @@ $py = ".\.venvs\smartbin\Scripts\python.exe"
 & $py -m smartbin.evaluate --checkpoint models/best.pt --root data/tray --manifest data/tray/split.csv --training-manifest data/split.csv --split real_test --threshold 0.80 --out runs/tray-test
 ~~~
 
+### Thu ảnh bằng chính camera của trạm
+
+Nạp bản `capture` vào bo camera ([hướng dẫn](../../firmware/README.md#bo-camera-thu-ảnh-khay-bản-capture-trong-camera)), đọc địa chỉ của bo trong log, đặt một vật lên khay rồi chạy:
+
+~~~powershell
+$py = ".\.venvs\smartbin\Scripts\python.exe"
+& $py -m smartbin.collect --board http://192.168.1.50 --session day01 --object b001 --suggest recyclable --bucket dev --item-type PET_bottle
+~~~
+
+Mỗi lần nhấn Enter là một ảnh; xoay vật hoặc đổi đèn giữa các lần. Lệnh lưu ảnh vào `data/tray/images/<phiên>/<vật>/NN.jpg` và thêm một dòng vào `data/tray/review.csv` với nhãn gợi ý. Người duyệt vẫn phải tự điền `decision`, `label`, `reason`; lệnh `split` từ chối sổ còn dòng chưa duyệt. Lệnh dừng ngay nếu cùng một vật hoặc cùng một phiên bị đưa sang bucket khác, hoặc một vật đổi nhãn gợi ý. Nếu bo có token thì lệnh đọc `CAPTURE_TOKEN` từ `.env` ở gốc repo.
+
+### Tập reject
+
+Khay trống, nhiều vật, bàn tay và vật ngoài phạm vi đi vào tập reject, không vào sổ ba nhãn:
+
+~~~powershell
+& $py -m smartbin.collect --board http://192.168.1.50 --session val01 --bucket real_validation --reject empty --note "khay trống, đèn bật"
+~~~
+
+Ảnh nằm ở `data/tray/reject/<phiên>/<loại>/`, danh sách ở `data/tray/reject.csv` ([mẫu](templates/reject-template.csv)); `--reject` nhận `empty`, `multiple`, `hand`, `unknown`. Ảnh reject cũng cần `--bucket`, và một phiên chỉ thuộc một bucket ở cả hai sổ.
+
+Model không có lớp nào cho các ảnh này. Trạm chỉ từ chối được chúng nhờ ngưỡng tin cậy: câu trả lời dưới ngưỡng thành `no_label`. Lệnh dưới đây cho biết ở mỗi ngưỡng có bao nhiêu ảnh reject bị từ chối, và những ảnh lọt qua sẽ rơi vào ngăn nào:
+
+~~~powershell
+& $py -m smartbin.reject --checkpoint models/best.pt --root data/tray --sheet data/tray/reject.csv --training-manifest data/split.csv --split real_validation --sweep --out runs/tray-reject-validation
+# Thay 0.80 bằng ngưỡng đã chốt từ real_validation.
+& $py -m smartbin.reject --checkpoint models/best.pt --root data/tray --sheet data/tray/reject.csv --training-manifest data/split.csv --split real_test --threshold 0.80 --out runs/tray-reject-test
+~~~
+
+Đọc kết quả cạnh bảng `threshold_sweep` của `smartbin.evaluate` trên cùng bucket: ngưỡng cao hơn từ chối nhiều ảnh reject hơn, nhưng cũng từ chối nhiều vật thật hơn. Chọn ngưỡng trên `real_validation`; `--sweep` không chạy trên `real_test`. Lệnh từ chối ảnh đã có trong manifest huấn luyện và phiên đã dùng để huấn luyện. Kết quả là của model trên PC; bản INT8 trên chip cho độ tin cậy hơi khác, nên ngưỡng cần thử lại trên bo.
+
 Bucket dev nếu có cần đủ ba nhãn. Manifest huấn luyện ghi trong checkpoint được dùng để phát hiện ảnh trùng SHA-256 và ID vật/phiên trùng tên nguồn khi đánh giá bằng manifest độc lập. Chỉ mở kết quả real_test sau khi chốt cấu hình model và ngưỡng theo real_validation.

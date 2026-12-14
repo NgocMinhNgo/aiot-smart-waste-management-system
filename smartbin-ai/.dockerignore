@@ -1,0 +1,11 @@
+.venv
+.venv-edge
+.venvs
+.cache
+runs
+data
+docs
+tests
+models/*.onnx
+models/*.espdl
+**/__pycache__
