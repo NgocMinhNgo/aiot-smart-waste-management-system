@@ -52,7 +52,7 @@ Target: the sort starts ≤ 3 s after the Item is placed. Inference has a budget
 
 See `docs/contracts/mqtt.md`:
 - **events:** QoS 1, possibly duplicated, deduplicated by `eventId`;
-- **fill:** sent once on connect, then only on a change of ≥ 5 points from the last value sent;
+- **fill:** sent once on connect, then only on a change of ≥ 5 points from the last value sent, or when a Compartment becomes or stops being Full;
 - **online:** sent through the Last Will.
 
 ## LCD1602
@@ -76,6 +76,6 @@ See `docs/hardware/build-plan.md`:
 
 ## Open
 
-- **Q16, edge AI:** in a separate session. This includes the UART message format and the meaning of the two buttons.
+- **Q16, edge AI:** in a separate session. This includes the UART message format and the meaning of the two buttons. A draft of the UART message format is in `docs/contracts/uart.md`, awaiting review.
 - **Q17/Q18, mechanics and cardboard body:** waiting for the build trial.
 - **Wiring and pin map:** in a separate session.
