@@ -17,7 +17,7 @@ Checked against the silkscreen of the real board on 2026-12-11. The board prints
 | LCD I2C SDA / SCL | 21 / 22 | D21 / D22 | through the level shifter |
 | HC-SR04 trig A / B / C | 18 / 19 / 23 | D18 / D19 / D23 | 3.3 V trigger |
 | HC-SR04 echo A / B / C | 34 / 35 / 39 | D34 / D35 / VN | input-only; **must** go through a 1k/2k divider |
-| IR item sensor | 32 | D32 | INPUT_PULLUP; sensor powered at 3.3 V |
+| IR item sensor | 32 | D32 | INPUT_PULLUP, Active LOW; powered at 5 V (`VIN`) with 10k/20k divider on `OUT` (~3.3 V logic) — see [ir-sensor-setup.md](ir-sensor-setup.md) |
 | Button 1 / 2 | 27 / 33 | D27 / D33 | INPUT_PULLUP, press = LOW |
 | Compartment LEDs A / B / C | 4 / 13 / 14 | D4 / D13 / D14 | GPIO14 may flicker at boot |
 | Buzzer | 5 | D5 | fitted later; may chirp at boot |

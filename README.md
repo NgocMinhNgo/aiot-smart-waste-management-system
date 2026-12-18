@@ -8,7 +8,7 @@ Mỗi lượt, người dùng đặt một vật lên khay. Hệ thống cần n
 
 1. [Thuật ngữ](GLOSSARY.md) và [thiết kế trạm](docs/architecture/station-design.md) giải thích một lượt phân loại. [Slide checkpoint 1](docs/presentations/checkpoint-1/Group01_SmartBin_Design.pptx) lưu thiết kế giai đoạn đầu. Khi có khác biệt, đối chiếu các quyết định [nguồn điện](docs/adr/0001-mains-power-for-prototype.md) và [hai bo nối UART](docs/adr/0002-two-boards-linked-by-uart.md).
 2. [Bàn giao AI, dữ liệu và kết quả](smartbin-ai/docs/edge/README.md) tổng hợp các thí nghiệm, giới hạn và công việc tiếp theo. [Hướng dẫn chạy](smartbin-ai/README.md) có các lệnh train, đánh giá và khởi động FastAPI.
-3. [Kế hoạch lắp ráp](docs/hardware/build-plan.md), [sơ đồ chân](docs/hardware/wiring.md), [bản vẽ](docs/hardware/smartbin-v1-drawings-assembly.html) và [mô hình 3D](docs/hardware/smartbin-v1-assembly-3d.html) dành cho phần cứng. Mở file HTML cục bộ sau khi clone.
+3. [Kế hoạch lắp ráp](docs/hardware/build-plan.md), [sơ đồ chân](docs/hardware/wiring.md), [hướng dẫn cảm biến IR](docs/hardware/ir-sensor-setup.md), [bản vẽ](docs/hardware/smartbin-v1-drawings-assembly.html) và [mô hình 3D](docs/hardware/smartbin-v1-assembly-3d.html) dành cho phần cứng. Mở file HTML cục bộ sau khi clone.
 4. [Hợp đồng MQTT dự thảo](docs/contracts/mqtt.md) dành cho firmware và backend, và [giao thức UART dự thảo](docs/contracts/uart.md) giữa hai bo. Cả hai còn chờ nhóm duyệt.
 
 ## Kiến trúc dự kiến
