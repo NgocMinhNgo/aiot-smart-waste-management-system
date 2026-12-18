@@ -2,7 +2,7 @@
 
 Mỗi lượt, người dùng đặt một vật lên khay. Hệ thống cần nhận diện vật, kiểm tra ngăn đích và điều khiển khay để phân loại vào một trong ba ngăn. Khi không có kết quả hợp lệ hoặc ngăn đã đầy, trạm từ chối lượt đó.
 
-**Trạng thái ngày 14/12/2026.** Đã có mô hình chạy trên máy tính, API dự phòng và kết quả mô phỏng INT8. Đã có mã nguồn [backend](backend/README.md), [web](web/README.md) (React), [firmware cho hai bo](firmware/README.md) gồm cả bản nhận diện ngay trên ESP32-S3 bằng ESP-DL, và Docker Compose; tất cả được kiểm thử trên máy tính bằng trạm giả lập. Chưa phần nào chạy trên phần cứng thật: firmware mới biên dịch được, chưa nạp vào bo, nên thời gian suy luận và độ chính xác trên chip chưa được đo.
+**Thử nghiệm phần cứng 18–19/12/2026.** Hai bo đã chạy offline. ESP32-S3 nhận diện bằng ESP-DL, DevKit gửi yêu cầu qua UART và báo kết thúc chu trình. Đã nhận JPEG khi xem trực tiếp. Cần kiểm chứng chuyển động và ngăn đổ thực tế, hiệu chuẩn mức đầy và đo độ chính xác trên khay. Xem [bàn giao, cách nạp và thử hai servo với TramLive](tools/tram-live/README.md).
 
 ## Đọc theo thứ tự nào?
 

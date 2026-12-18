@@ -13,6 +13,9 @@
 #include "freertos/task.h"
 #include "sb_frame.h"
 
+void viewerStart();
+bool viewerBusy();
+void viewerIdle();
 namespace {
 
 const char* TAG = "uart";
@@ -78,10 +81,12 @@ extern "C" void app_main(void) {
     ESP_LOGE(TAG, "classifier not ready: every request will be answered with ERR");
   }
 
+  viewerStart();
   sb::LineReader reader;
   uint8_t bytes[64];
   for (;;) {
-    const int count = uart_read_bytes(kPort, bytes, sizeof(bytes), pdMS_TO_TICKS(20));
+    const int count = uart_read_bytes(kPort, bytes, sizeof(bytes), viewerBusy()?0:pdMS_TO_TICKS(20));
+    if(count==0) viewerIdle();
     for (int i = 0; i < count; ++i) {
       if (!reader.feed(static_cast<char>(bytes[i]))) continue;
       sb::Frame frame;
