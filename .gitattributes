@@ -1,0 +1,7 @@
+# Shell scripts and configs are mounted into Linux containers: CRLF would break them.
+*.sh text eol=lf
+infra/** text eol=lf
+web/nginx.conf text eol=lf
+
+# Reference data for the firmware tests: never convert line endings.
+firmware/test/native/fixtures/*.bin binary

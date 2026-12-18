@@ -1,0 +1,7 @@
+{
+  "name": "smartbin_core",
+  "version": "0.1.0",
+  "description": "SmartBin logic shared by both boards: UART frames, Sort event state machine, Fill level, MQTT payloads. Plain C++11 with no Arduino dependency, so it is unit-tested on a PC.",
+  "frameworks": "*",
+  "platforms": "*"
+}

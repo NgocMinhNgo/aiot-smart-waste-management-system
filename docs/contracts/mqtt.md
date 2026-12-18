@@ -43,7 +43,10 @@ All payloads are UTF-8 JSON. `{stationId}` is a short fixed ID per Station, e.g.
 ### When fill is sent
 
 - After connecting or reconnecting, the Station sends one `fill` message with all three values.
-- After that, it sends a `fill` message only when one Compartment's value differs by **5 points or more from the last value sent**, or when a value becomes or stops being `null`.
+- After that, it sends a `fill` message only when one of these is true for a Compartment, compared with **the last value sent**:
+  - its value differs by 5 points or more;
+  - its value becomes or stops being `null`;
+  - it becomes or stops being Full. Without this rule a Compartment could rise from 87 to 90, start rejecting Items, and still be shown as 87 and not Full.
 - No periodic sending. The `online` topic tells whether the Station is alive; an unchanged Fill level is reported once, not every minute.
 
 ## Offline behaviour

@@ -76,7 +76,7 @@ def main():
     # One deterministic representative per object, plus frame-level results above.
     objects = {}
     for i, row in enumerate(rows):
-        if row["object_id"]:
+        if row.get("object_id"):
             objects.setdefault((row["source"], row["object_id"]), i)
     if objects:
         indices = list(objects.values())
@@ -84,10 +84,9 @@ def main():
             [rows[i] for i in indices], [expected[i] for i in indices],
             [predicted[i] for i in indices], [scores[i] for i in indices], args.threshold)
     if args.sweep:
-        from .metrics import summarize
+        from .metrics import SWEEP_THRESHOLDS, summarize
         report["threshold_sweep"] = [
-            summarize(expected, predicted, scores, value)["routing"]
-            for value in (0, 0.5, 0.6, 0.7, 0.8, 0.85, 0.9, 0.95, 0.99)
+            summarize(expected, predicted, scores, value)["routing"] for value in SWEEP_THRESHOLDS
         ]
     args.out.mkdir(parents=True, exist_ok=False)
     write_json(args.out / "metrics.json", report)

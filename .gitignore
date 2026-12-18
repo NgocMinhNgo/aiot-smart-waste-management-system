@@ -17,6 +17,18 @@ venv_*/
 .pytest_cache/
 .mypy_cache/
 
+# Node
+node_modules/
+
+# PlatformIO
+.pio/
+
+# ESP-IDF (firmware/camera-espdl): fetched components and generated configuration
+managed_components/
+sdkconfig
+sdkconfig.*
+!sdkconfig.defaults
+
 # IDE
 .vscode/
 .idea/

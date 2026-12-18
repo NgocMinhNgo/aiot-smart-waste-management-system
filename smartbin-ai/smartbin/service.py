@@ -53,14 +53,20 @@ def create_app(predictor, model_version):
             raise HTTPException(422, "Invalid eventId")
         if request.headers.get("content-type", "").split(";", 1)[0].strip().lower() != "image/jpeg":
             raise HTTPException(415, "Expected raw image/jpeg")
+        declared = request.headers.get("content-length", "")
+        if declared.isdigit() and int(declared) > MAX_BYTES:
+            raise HTTPException(413, "JPEG exceeds limit")
+        # Read the upload before taking the inference slot. Otherwise one stalled
+        # client (for example a camera board that loses Wi-Fi mid-upload) holds the
+        # only slot and every other request gets 429 until its connection dies.
+        payload = bytearray()
+        async for chunk in request.stream():
+            if len(payload) + len(chunk) > MAX_BYTES:
+                raise HTTPException(413, "JPEG exceeds limit")
+            payload.extend(chunk)
         if not slot.acquire(blocking=False):
             raise HTTPException(429, "Inference busy")
         try:
-            payload = bytearray()
-            async for chunk in request.stream():
-                if len(payload) + len(chunk) > MAX_BYTES:
-                    raise HTTPException(413, "JPEG exceeds limit")
-                payload.extend(chunk)
             def infer():
                 return predictor(jpeg_from_bytes(payload))
 

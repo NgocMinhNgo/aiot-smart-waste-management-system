@@ -29,6 +29,8 @@ Nếu cài thủ công, dùng [README AI](../README.md). Lệnh python -m smartb
 
 ## Bàn giao cho người viết firmware
 
+Bản firmware viết theo các bước dưới đây nằm ở [firmware/camera-espdl](../../firmware/README.md#bo-camera-nhận-diện-trên-chip-camera-espdl). Nó mới được biên dịch, chưa chạy trên bo; phần tiền xử lý đã được so từng byte với `prepare` trên PC.
+
 1. Dùng ESP-IDF và ESP-DL cho ESP32-S3, nạp một file .espdl. File này là mô hình, chưa phải firmware có thể flash độc lập. Chạy [test và profile](https://docs.espressif.com/projects/esp-dl/en/latest/tutorials/how_to_load_test_profile_model.html) với test vector nhúng trước khi kết nối camera.
 2. Cố định chiều camera. RGB, resize bilinear giữ tỷ lệ, làm tròn theo [prepare](../smartbin/models.py), pad xám 114 ở giữa. Chuẩn hóa (pixel / 255 - mean) / std. Kiểm layout và exponent runtime theo manifest. Tensor ESP-DL INT8 NHWC dùng scale 2^exponent, làm tròn theo ESP32-S3 rồi chặn [-128,127]. Giải lượng tử logits trước softmax. Không dùng chung exponent đầu ra của hai bản.
 3. So sánh với Python trên cùng JPEG và đo trên bo. ONNX trong Git là file sau simplification của PPQ. Hash trước simplification nằm ở pre_simplification_sha256. Xem [báo cáo](../docs/edge/README.md) và [cách xuất lại](../EDGE.md). Không cần calibration.npy để inference.

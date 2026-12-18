@@ -3,7 +3,6 @@ import argparse
 import csv
 import hashlib
 import json
-import random
 import shutil
 import tempfile
 import zipfile
@@ -17,6 +16,9 @@ from . import LABELS
 FIELDS = ("path", "source", "source_label", "item_type", "object_id", "session_id", "bucket",
           "suggested_label", "decision", "label", "reason", "duplicate_group")
 NEAR_FIELDS = ("path_a", "path_b", "distance", "decision")
+# The reject test set: photos that show no single Item. Kept apart from the three Labels.
+REJECT_KINDS = ("empty", "multiple", "hand", "unknown")
+REJECT_FIELDS = ("path", "session_id", "bucket", "kind", "note")
 SPLIT_FIELDS = (*FIELDS, "sha256", "group", "split")
 SUFFIXES = {".jpg", ".jpeg", ".png"}
 SOURCES = Path(__file__).resolve().parents[1] / "data" / "sources.json"
@@ -58,6 +60,11 @@ def safe_path(root, relative):
 
 
 def scan_archive(source, archive, root):
+    if not SOURCES.is_file():
+        raise ValueError(
+            f"{SOURCES} is missing. It lists, per source, the expected image count of each folder, "
+            "the suggested labels, the canonical URL, the reference and the license. It is kept "
+            "with the source working directory, outside Git; ask the data owner for it.")
     spec = json.loads(SOURCES.read_text(encoding="utf-8"))[source]
     root.mkdir(parents=True, exist_ok=True)
     destination = root / source
@@ -310,7 +317,10 @@ def main():
         metadata = args.out.with_suffix(".json")
         if metadata.exists():
             raise SystemExit(f"Output already exists: {metadata}")
-        rows, meta = scan_archive(args.source, args.archive, args.root)
+        try:
+            rows, meta = scan_archive(args.source, args.archive, args.root)
+        except ValueError as error:
+            raise SystemExit(str(error)) from error
         write_csv(args.out, rows, FIELDS)
         write_json(metadata, meta)
         print(json.dumps(meta, ensure_ascii=False))

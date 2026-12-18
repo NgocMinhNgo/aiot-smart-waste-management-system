@@ -1,4 +1,10 @@
-param([int]$Port = 8000, [switch]$CheckOnly)
+param(
+    [int]$Port = 8000,
+    # 127.0.0.1 keeps the API on this machine. Plan B (the camera board posts JPEG
+    # over Wi-Fi) needs 0.0.0.0 and a firewall rule for the chosen port.
+    [string]$BindHost = '127.0.0.1',
+    [switch]$CheckOnly
+)
 $ErrorActionPreference = 'Stop'
 Set-Location -LiteralPath $PSScriptRoot
 $exe = Join-Path $PSScriptRoot '.venvs\smartbin-api\Scripts\python.exe'
@@ -21,5 +27,5 @@ if (!(Test-Path $marker) -or (Get-Content $marker) -ne $digest) {
 $env:SMARTBIN_CHECKPOINT = Join-Path $PSScriptRoot 'models\best.pt'
 Invoke-SmartBinPython -m smartbin.check_bundle
 if (!$CheckOnly) {
-    Invoke-SmartBinPython -m uvicorn smartbin.service:app_from_env --factory --host 127.0.0.1 --port $Port
+    Invoke-SmartBinPython -m uvicorn smartbin.service:app_from_env --factory --host $BindHost --port $Port
 }

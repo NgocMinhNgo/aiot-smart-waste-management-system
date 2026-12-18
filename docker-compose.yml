@@ -1,0 +1,105 @@
+# SmartBin on one machine: MQTT broker, database, backend and web dashboard.
+#
+#   docker compose up -d --build          start everything
+#   docker compose --profile ai up -d     also start the laptop AI service (plan B)
+#   docker compose down                   stop; add -v to delete the stored data too
+#
+# Settings come from .env next to this file (copy .env.example). All have defaults,
+# so it also starts without one. Open http://localhost:8080 afterwards.
+
+name: smartbin
+
+services:
+  mqtt:
+    image: eclipse-mosquitto:2.0
+    restart: unless-stopped
+    # Stations reach the broker over Wi-Fi, so this port is open on the LAN.
+    ports:
+      - "${MQTT_PORT:-1883}:1883"
+    environment:
+      MQTT_USERNAME: ${MQTT_USERNAME:-}
+      MQTT_PASSWORD: ${MQTT_PASSWORD:-}
+    entrypoint: ["/bin/sh", "/smartbin/entrypoint.sh"]
+    volumes:
+      - ./infra/mosquitto:/smartbin:ro
+      - mqtt-data:/mosquitto/data
+    healthcheck:
+      test: ["CMD", "/bin/sh", "/smartbin/healthcheck.sh"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
+
+  mongo:
+    image: mongo:7
+    restart: unless-stopped
+    # Not published: only the backend talks to the database. Set MONGO_USER and
+    # MONGO_PASSWORD (both) in .env to also require a login. They take effect only when the
+    # data volume is first created: to add them later, run `docker compose down -v` first.
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_USER:-}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_PASSWORD:-}
+    volumes:
+      - mongo-data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.runCommand({ ping: 1 }).ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  backend:
+    build: ./backend
+    restart: unless-stopped
+    environment:
+      BACKEND_PORT: 3000
+      STORE: mongo
+      MONGODB_URI: mongodb://mongo:27017
+      MONGODB_DB: ${MONGODB_DB:-smartbin}
+      MONGODB_USER: ${MONGO_USER:-}
+      MONGODB_PASSWORD: ${MONGO_PASSWORD:-}
+      # Empty: the dashboard and its API are open to anyone who can reach the web port.
+      DASHBOARD_PASSWORD: ${DASHBOARD_PASSWORD:-}
+      SESSION_SECRET: ${SESSION_SECRET:-}
+      # Empty: Sort events and Fill level history are kept for ever. See .env.example before setting it.
+      RETENTION_DAYS: ${RETENTION_DAYS:-}
+      MQTT_URL: mqtt://mqtt:1883
+      MQTT_USERNAME: ${MQTT_USERNAME:-}
+      MQTT_PASSWORD: ${MQTT_PASSWORD:-}
+      WEB_ROOT: ""
+    # For curl and debugging from this machine only. The dashboard goes through `web`.
+    ports:
+      - "127.0.0.1:${BACKEND_PORT:-3000}:3000"
+    depends_on:
+      mongo:
+        condition: service_healthy
+      mqtt:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
+
+  web:
+    build: ./web
+    restart: unless-stopped
+    ports:
+      - "${WEB_PORT:-8080}:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+
+  # Plan B of docs/hardware/build-plan.md: the camera board posts a JPEG here.
+  # Off by default; it makes sorting depend on the network (see ADR-0002).
+  ai:
+    profiles: ["ai"]
+    build: ./smartbin-ai
+    restart: unless-stopped
+    ports:
+      - "${AI_PORT:-8000}:8000"
+
+volumes:
+  mqtt-data:
+  mongo-data:

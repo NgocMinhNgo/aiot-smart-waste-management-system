@@ -1,0 +1,113 @@
+# Runs every test that needs no hardware. Firmware builds are in firmware.yml.
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    services:
+      mongo:
+        image: mongo:7
+        ports:
+          - 27017:27017
+        options: >-
+          --health-cmd "mongosh --quiet --eval 'db.runCommand({ ping: 1 }).ok'"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - run: npm ci
+      - name: Tests, including the MongoDB store
+        run: npm test
+        env:
+          MONGODB_URI_TEST: mongodb://127.0.0.1:27017
+      - run: npm audit --omit=dev
+
+  web:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - run: npm audit --omit=dev
+
+  firmware-core:
+    name: Firmware core (tests on the runner)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: sh firmware/test/run-native-tests.sh
+
+  uart:
+    name: UART codec and simulators
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - run: python -m unittest -v
+        working-directory: tools/uart
+
+  ai:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: smartbin-ai
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: smartbin-ai/requirements*.txt
+      - name: Install (CPU PyTorch)
+        run: |
+          pip install torch==2.10.0 torchvision==0.25.0 --index-url https://download.pytorch.org/whl/cpu
+          pip install -r requirements.txt -r requirements-export.txt
+          pip check
+      - run: python -m unittest discover -s tests
+      - name: Model bundle digests, API smoke test, ONNX against PyTorch
+        run: python -m smartbin.check_bundle --onnx
+      - name: Published numbers still match the committed files
+        run: python ../tools/audit_results.py
+      - name: Firmware preprocessing fixtures still match the training code
+        run: |
+          python ../firmware/test/make_preprocess_fixtures.py
+          git diff --exit-code -- ../firmware/test/native/fixtures
+
+  compose:
+    name: docker-compose.yml is valid
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker compose config --quiet
+      - run: docker compose --env-file .env.example config --quiet

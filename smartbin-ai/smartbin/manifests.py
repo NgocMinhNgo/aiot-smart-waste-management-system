@@ -38,7 +38,8 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path)
     args = parser.parse_args()
-    sets = build(Path("data"))
+    # Resolve data/ from the package, so the check also works from the repo root.
+    sets = build(Path(__file__).resolve().parents[1] / "data")
     if args.out:
         args.out.mkdir(parents=True, exist_ok=False)
     for name, rows in sets.items():
