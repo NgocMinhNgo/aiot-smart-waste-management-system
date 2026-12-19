@@ -96,6 +96,12 @@ void networkTask(void*) {
   snprintf(topicOnline, sizeof(topicOnline), "smartbin/%s/online", SB_STATION_ID);
   snprintf(clientId, sizeof(clientId), "smartbin-%s", SB_STATION_ID);
 
+  WiFi.onEvent([](WiFiEvent_t ev, WiFiEventInfo_t info) {
+    if(ev == ARDUINO_EVENT_WIFI_STA_DISCONNECTED)
+      Serial.printf("[net] WiFi disconnect reason=%u\n", unsigned(info.wifi_sta_disconnected.reason));
+    if(ev == ARDUINO_EVENT_WIFI_STA_GOT_IP)
+      Serial.printf("[net] WiFi IP=%s\n",WiFi.localIP().toString().c_str());
+  });
   WiFi.mode(WIFI_STA);
   WiFi.setAutoReconnect(true);
   WiFi.begin(SB_WIFI_SSID, SB_WIFI_PASSWORD);

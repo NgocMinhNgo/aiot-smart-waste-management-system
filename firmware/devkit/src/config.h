@@ -115,4 +115,11 @@ const uint8_t kAliveLed = 2;
 #define SB_HAS_BUZZER 1
 #endif
 
+#ifndef SB_USB_CAL
+#define SB_USB_CAL 0
+#endif
+#if SB_USB_CAL
+#define SB_FIRMWARE_VERSION "devkit-0.1.0-usb-cal"
+#else
 #define SB_FIRMWARE_VERSION "devkit-0.1.0"
+#endif

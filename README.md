@@ -1,5 +1,7 @@
 # SmartBin · Hệ thống phân loại rác AIoT
 
+**Ready2** đã thử truyền dữ liệu qua Wi-Fi và MQTT lên dashboard. Xem [cách nạp DevKit khi chưa lắp còi và nút, hiệu chuẩn USB và sơ đồ dây](docs/hardware/ready2.md).
+
 Mỗi lượt, người dùng đặt một vật lên khay. Hệ thống cần nhận diện vật, kiểm tra ngăn đích và điều khiển khay để phân loại vào một trong ba ngăn. Khi không có kết quả hợp lệ hoặc ngăn đã đầy, trạm từ chối lượt đó.
 
 **Thử nghiệm phần cứng 18–19/12/2026.** Hai bo đã chạy offline. ESP32-S3 nhận diện bằng ESP-DL, DevKit gửi yêu cầu qua UART và báo kết thúc chu trình. Đã nhận JPEG khi xem trực tiếp. Cần kiểm chứng chuyển động và ngăn đổ thực tế, hiệu chuẩn mức đầy và đo độ chính xác trên khay. Xem [bàn giao, cách nạp và thử hai servo với TramLive](tools/tram-live/README.md).
