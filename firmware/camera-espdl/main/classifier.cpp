@@ -1,3 +1,5 @@
+#include "sb_frame.h"
+#include "driver/uart.h"
 // On-chip classification with ESP-DL:
 //   photo (JPEG) -> RGB888 -> letterbox -> int8 tensor -> MobileNetV2 INT8 -> softmax
 // The preprocessing is firmware/lib/smartbin_core/sb_preprocess, tested byte for byte
@@ -157,6 +159,67 @@ camera_fb_t* freshFrame() {
 
 }  // namespace
 
+
+// USB viewer. Only app_main touches the camera. UART1 takes priority.
+namespace {
+uint8_t *copyBuf = nullptr;
+size_t used = 0, pos = 0;
+int64_t lease = 0;
+bool watching = false;
+int64_t nextShot = 0;
+char imageId[sb::kEventIdMax+1] = {};
+unsigned seq = 0;
+void remember(camera_fb_t *fb, const char *id) {
+  used = pos = 0;
+  if (!copyBuf || esp_timer_get_time() >= lease || !fb || !fb->len ||
+      fb->format != PIXFORMAT_JPEG || fb->len > 65536) return;
+  memcpy(copyBuf, fb->buf, fb->len);
+  used = fb->len;
+  snprintf(imageId, sizeof imageId, "%s", id);
+  ++seq;
+}
+}
+void viewerStart(){
+  if (uart_driver_install(UART_NUM_0, 512, 0, 0, nullptr, 0) == ESP_OK)
+    copyBuf = (uint8_t*)heap_caps_malloc(65536, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+  printf("SBVIEW1 %s\n",copyBuf?"ready":"disabled");
+}
+bool viewerBusy(){return used>0;}
+void viewerIdle(){
+  if (!copyBuf) return;
+  uint8_t cmds[32];
+  int count=uart_read_bytes(UART_NUM_0,cmds,sizeof cmds,0);
+  const auto now=esp_timer_get_time();
+  for(int i=0;i<count;i++){
+    if(cmds[i]=='V'||cmds[i]=='S'||cmds[i]=='X'){
+      watching=cmds[i]=='V';
+      lease=cmds[i]=='X'?0:now+6000000;
+      if(!watching && imageId[0]=='~') used=0;
+      printf("SBVIEW1 %c\n",cmds[i]);
+    }
+  }
+  if(now>=lease){used=0;return;}
+  if(!used && watching && cameraReady && now>=nextShot){
+    nextShot=now+300000;
+    camera_fb_t *fb=freshFrame();
+    remember(fb,"~");
+    if(fb) esp_camera_fb_return(fb);
+  }
+  if(!used) return;
+  char hex[513];
+  static const char digits[]="0123456789abcdef";
+  size_t n=used-pos;
+  if(n>256)n=256;
+  for(size_t i=0;i<n;i++){
+    unsigned v=copyBuf[pos+i];
+    hex[i*2]=digits[v>>4];hex[i*2+1]=digits[v&15];
+  }
+  hex[2*n]=0;
+  printf("SBJ %u %s %u %u %s\n",seq,imageId,(unsigned)used,(unsigned)pos,hex);
+  pos+=n;
+  if(pos==used)used=0;
+}
+
 bool classifierBegin() {
   modelReady = startModel() && jpegDecoderGivesRgb();
   cameraReady = startCamera();
@@ -177,6 +240,7 @@ Classification classify(const char* eventId) {
 
   dl::image::jpeg_img_t jpeg = {frame->buf, frame->len};
   const size_t jpegBytes = frame->len;
+  remember(frame,eventId);
   dl::image::img_t picture = dl::image::sw_decode_jpeg(jpeg, dl::image::DL_IMAGE_PIX_TYPE_RGB888);
   esp_camera_fb_return(frame);
   if (!picture.data) return failed("model");

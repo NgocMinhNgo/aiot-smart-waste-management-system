@@ -42,7 +42,11 @@ class StationIo : public sb::SortIo {
   void publishFill();
   void calibrate();
   void pingCameraBoard();
+#if SB_USB_CAL
+  void serviceUsb(bool idle);
+#else
   void serviceButtons(uint32_t nowMs);
+#endif
   void serviceOutputs(uint32_t nowMs);
   void draw(bool force);
   void writeLine(uint8_t row, const char* text, char* shown);

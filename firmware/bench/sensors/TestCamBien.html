@@ -1,0 +1,20 @@
+<!doctype html><meta charset=utf-8><title>SmartBin · Kiểm tra cảm biến</title>
+<style>body{max-width:980px;margin:6vh auto;background:#eff5f4;font:17px system-ui;color:#153932;padding:18px}main{display:grid;grid-template-columns:repeat(3,1fr);gap:15px}section,aside{background:white;border-radius:18px;padding:22px;margin:16px 0}b{display:block;font-size:29px;margin:18px 0}button{background:#00644f;color:white;font:bold 16px system-ui;padding:14px;border-radius:10px;border:none}small{color:#506764}#err{color:#a13d12}pre{white-space:pre-wrap}</style>
+<h1>SmartBin · Kiểm tra trên bàn</h1><button id="go">Kết nối DevKit · COM19</button> <span id="err">Chưa kết nối</span>
+<main><section>HC A · D18 / D34<b id="a">—</b></section><section>HC B · D19 / D35<b id="b">—</b></section><section>HC C · D23 / VN<b id="c">—</b></section></main>
+<aside>IR · D32 <b id="ir">—</b>Đèn được lệnh bật <b id="led">—</b>Địa chỉ I²C phản hồi <b id="lcd">—</b><pre id="raw"></pre></aside>
+<small>Giữ bìa phẳng cách từng mắt 10–20 cm. Không có xung có thể do ngoài tầm đo hoặc lỗi dây. Giá trị ngoài 2–200 cm bị Ready2 loại. Bản thử không quay servo và không lưu hiệu chuẩn. Tải lại trang để nhả cổng.</small>
+<script>
+const put=(x,v)=>document.getElementById(x).textContent=v
+let last=0
+setInterval(()=>{if(last&&Date.now()-last>1800)put('err','Mất dữ liệu · số đo cũ')},700)
+document.querySelector('button').onclick=async function(){
+this.disabled=true;let p,r
+try{p=await navigator.serial.requestPort({filters:[{usbVendorId:6790,usbProductId:29987}]});await p.open({baudRate:115200});r=p.readable.getReader();let buf='',dec=new TextDecoder()
+while(true){let {value,done}=await r.read();if(done)break;let lines=(buf+dec.decode(value,{stream:true})).split('\n');buf=lines.pop()
+for(let s of lines){let m=s.match(/A=([\d.]+) B=([\d.]+) C=([\d.]+) IR=(\d) LED=(.)/)
+if(m){last=Date.now();put('err','Đang đo');put('raw',s);['a','b','c'].forEach((k,i)=>put(k,+m[i+1]?m[i+1]+' cm':'Không có xung'));put('ir',m[4]==='0'?'Có vật · LOW':'Trống · HIGH');put('led',m[5]==='-'?'Tắt cả ba':m[5])}
+if(s.startsWith('I2C'))put('lcd',s.split('addr=')[1]?.trim()||'Chưa có phản hồi')
+}}
+}catch(e){put('err',e.message)}finally{last=0;r?.releaseLock();if(p?.readable)await p.close();this.disabled=false}}
+</script>

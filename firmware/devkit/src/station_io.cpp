@@ -37,8 +37,12 @@ StationIo::StationIo()
 
 uint32_t StationIo::begin() {
   pinMode(pin::kItemSensor, INPUT_PULLUP);
+#if SB_USB_CAL
+  Serial.println("[io] D5 D27 D33 unused. Type CAL EMPTY + LF only with all bins empty.");
+#else
   pinMode(pin::kButton1, INPUT_PULLUP);
   pinMode(pin::kButton2, INPUT_PULLUP);
+#endif
   pinMode(pin::kAliveLed, OUTPUT);
   for (uint8_t i = 0; i < sb::kLabelCount; ++i) {
     pinMode(pin::kTrig[i], OUTPUT);
@@ -56,8 +60,11 @@ uint32_t StationIo::begin() {
   prefs_.begin("smartbin", false);
   bootCount_ = prefs_.getUInt("boot", 0) + 1;
   prefs_.putUInt("boot", bootCount_);
-  calibrated_ = prefs_.isKey(kEmptyKey[0]);
-  for (uint8_t i = 0; i < sb::kLabelCount; ++i) emptyCm_[i] = prefs_.getFloat(kEmptyKey[i], SB_DEFAULT_EMPTY_CM);
+  calibrated_ = true;
+  for (uint8_t i = 0; i < sb::kLabelCount; ++i) {
+    if (prefs_.isKey(kEmptyKey[i])) emptyCm_[i] = prefs_.getFloat(kEmptyKey[i], SB_DEFAULT_EMPTY_CM);
+    else calibrated_ = false;
+  }
 
   Wire.begin(pin::kI2cSda, pin::kI2cScl);
   const uint8_t address = i2cAnswers(0x27) ? 0x27 : (i2cAnswers(0x3F) ? 0x3F : 0);
@@ -83,9 +90,13 @@ uint32_t StationIo::begin() {
 
   if (!calibrated_) {
     writeLine(0, "Chua hieu chuan", line_[0]);
+#if SB_USB_CAL
+    writeLine(1, "USB: CAL EMPTY", line_[1]);
+#else
     writeLine(1, "Giu nut 1: 2s", line_[1]);
+#endif
     delay(1500);
-    Serial.printf("[io] Fill level not calibrated: assuming %.0f cm to the floor\n", static_cast<double>(SB_DEFAULT_EMPTY_CM));
+    Serial.printf("[io] Fill level not calibrated: default %.0f cm for missing bins\n", static_cast<double>(SB_DEFAULT_EMPTY_CM));
   }
   draw(true);
   return bootCount_;
@@ -204,7 +215,7 @@ void StationIo::publishFill() {
   shared.fillReady = true;
 }
 
-// Median of five for the calibration, blocking: the operator is holding a button.
+// Median of five for the calibration, blocking: only requested while idle.
 bool StationIo::readingCm(uint8_t index, float& out) {
   sb::MedianFilter filter;
   while (!filter.complete()) {
@@ -214,7 +225,7 @@ bool StationIo::readingCm(uint8_t index, float& out) {
   return filter.median(out);
 }
 
-// Button 1, held 2 s with all three Compartments empty: store the distance to each floor.
+// Calibrate with all three Compartments empty: store the distance to each floor.
 void StationIo::calibrate() {
   writeLine(0, "Hieu chuan...", line_[0]);
   writeLine(1, "Ngan phai trong", line_[1]);
@@ -222,10 +233,10 @@ void StationIo::calibrate() {
   bool allOk = true;
   for (uint8_t i = 0; i < sb::kLabelCount; ++i) {
     float cm = 0;
-    const bool ok = readingCm(i, cm) && cm > SB_FULL_DISTANCE_CM + 2.0f;
+    bool ok = readingCm(i, cm) && cm > SB_FULL_DISTANCE_CM + 2.0f;
     if (ok) {
-      emptyCm_[i] = cm;
-      prefs_.putFloat(kEmptyKey[i], cm);
+      ok = prefs_.putFloat(kEmptyKey[i], cm) == sizeof(float);
+      if (ok) emptyCm_[i] = cm;
     }
     allOk = allOk && ok;
     const size_t used = strlen(summary);
@@ -244,6 +255,34 @@ void StationIo::calibrate() {
 
 // ---- Buttons, LEDs, buzzer, LCD
 
+#if SB_USB_CAL
+// Local USB only. Discard commands during a sort, including partial lines.
+void StationIo::serviceUsb(bool idle) {
+  static char cmd[16];
+  static size_t used = 0;
+  static bool drop = false;
+  if (!idle && used) drop = true;
+  for (int i = 0; i < 64 && Serial.available(); ++i) {
+    const int ch = Serial.read();
+    if (ch < 0) return;
+    if (!idle) drop = true;
+    if (ch == '\r') continue;
+    if (ch == '\n') {
+      cmd[used] = 0;
+      const bool run = !drop && idle && strcmp(cmd, "CAL EMPTY") == 0 && !itemPresent();
+      used = 0;
+      drop = false;
+      if (run) {
+        calibrate();
+        return;
+      }
+      Serial.println("[io] ignored: need idle, clear IR and CAL EMPTY");
+    } else if (ch == 0 || used >= sizeof(cmd)-1) drop = true;
+    else cmd[used++] = char(ch);
+  }
+}
+
+#else
 void StationIo::serviceButtons(uint32_t nowMs) {
   const bool one = digitalRead(pin::kButton1) == LOW;
   if (!one) {
@@ -265,6 +304,7 @@ void StationIo::serviceButtons(uint32_t nowMs) {
   button2Was_ = two;
 }
 
+#endif
 void StationIo::serviceOutputs(uint32_t nowMs) {
   digitalWrite(pin::kAliveLed, (nowMs / 500) % 2 ? HIGH : LOW);
   // A Compartment's LED is on while it is Full.
@@ -360,8 +400,12 @@ void StationIo::service(uint32_t nowMs, bool idle) {
       cyclePauseUntilMs_ = nowMs;
     }
     sampleFill(nowMs);
-    serviceButtons(nowMs);
   }
+#if SB_USB_CAL
+  serviceUsb(idle);
+#else
+  if (idle) serviceButtons(nowMs);
+#endif
   wasIdle_ = idle;
   serviceOutputs(nowMs);
   draw(false);
