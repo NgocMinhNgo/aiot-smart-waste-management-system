@@ -13,15 +13,18 @@ services:
   mqtt:
     image: eclipse-mosquitto:2.0
     restart: unless-stopped
-    # Stations reach the broker over Wi-Fi, so this port is open on the LAN.
+    # Stations reach the broker over Wi-Fi. Plain 1883 is open on the LAN unless
+    # MQTT_PLAIN_BIND=127.0.0.1; 8883 is MQTT over TLS, active once infra/certs has certificates.
     ports:
-      - "${MQTT_PORT:-1883}:1883"
+      - "${MQTT_PLAIN_BIND:-0.0.0.0}:${MQTT_PORT:-1883}:1883"
+      - "${MQTT_TLS_PORT:-8883}:8883"
     environment:
       MQTT_USERNAME: ${MQTT_USERNAME:-}
       MQTT_PASSWORD: ${MQTT_PASSWORD:-}
     entrypoint: ["/bin/sh", "/smartbin/entrypoint.sh"]
     volumes:
       - ./infra/mosquitto:/smartbin:ro
+      - ./infra/certs:/smartbin-certs:ro
       - mqtt-data:/mosquitto/data
     healthcheck:
       test: ["CMD", "/bin/sh", "/smartbin/healthcheck.sh"]

@@ -25,6 +25,11 @@
 #ifndef SB_MQTT_PASSWORD
 #define SB_MQTT_PASSWORD ""
 #endif
+// 1 when .env has MQTT_TLS=1: MQTT over TLS on 8883, broker checked against our internal CA,
+// this Station shown by its own certificate (infra/certs, docs/security/security-review.md).
+#ifndef SB_MQTT_TLS
+#define SB_MQTT_TLS 0
+#endif
 #ifndef SB_NTP_SERVER
 #define SB_NTP_SERVER "pool.ntp.org"
 #endif

@@ -11,11 +11,23 @@
 #include "sb_fill.h"
 #include "shared.h"
 
+#if SB_MQTT_TLS
+#include <WiFiClientSecure.h>
+
+#include "sb_certs.h"  // generated at build time from infra/certs by load_env.py
+#endif
+
 namespace {
 
 const time_t kClockSane = 1700000000;
 
+#if SB_MQTT_TLS
+// Checks the broker against our internal CA and shows this Station's own certificate.
+// Never setInsecure(): that would still encrypt, but talk to any server that answers.
+WiFiClientSecure wifi;
+#else
 WiFiClient wifi;
+#endif
 MQTTClient mqtt(384);
 char topicEvent[64];
 char topicFill[64];
@@ -107,6 +119,11 @@ void networkTask(void*) {
   WiFi.begin(SB_WIFI_SSID, SB_WIFI_PASSWORD);
   configTime(0, 0, SB_NTP_SERVER);  // UTC; `ts` stays out of the payloads until this has synced
 
+#if SB_MQTT_TLS
+  wifi.setCACert(SB_CA_CERT);
+  wifi.setCertificate(SB_DEVICE_CERT);
+  wifi.setPrivateKey(SB_DEVICE_KEY);
+#endif
   mqtt.begin(SB_MQTT_HOST, SB_MQTT_PORT, wifi);
   mqtt.setKeepAlive(15);
   mqtt.setCleanSession(true);
@@ -114,6 +131,7 @@ void networkTask(void*) {
 
   sb::FillReporter reporter;
   uint32_t lastWifiKick = millis();
+  bool toldClock = false;
   for (;;) {
     if (WiFi.status() != WL_CONNECTED) {
       setOnline(false);
@@ -127,6 +145,14 @@ void networkTask(void*) {
     }
     if (!mqtt.connected()) {
       setOnline(false);
+      // A certificate is valid only between two dates: before NTP sync the clock says 1970
+      // and every certificate looks not yet valid. So TLS waits for the real time.
+      if (SB_MQTT_TLS && unixTime() == 0) {
+        if (!toldClock) Serial.println("[net] waiting for NTP time before the TLS handshake");
+        toldClock = true;
+        vTaskDelay(pdMS_TO_TICKS(500));
+        continue;
+      }
       if (!connectBroker()) {
         vTaskDelay(pdMS_TO_TICKS(2000));
         continue;
@@ -144,5 +170,6 @@ void networkTask(void*) {
 }  // namespace
 
 void startNetworkTask() {
-  xTaskCreatePinnedToCore(networkTask, "network", 8192, nullptr, 1, nullptr, 0);
+  // The TLS handshake (mbedTLS) runs on this task's stack and needs the extra room.
+  xTaskCreatePinnedToCore(networkTask, "network", SB_MQTT_TLS ? 12288 : 8192, nullptr, 1, nullptr, 0);
 }
