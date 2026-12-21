@@ -20,7 +20,8 @@ function readCookie(req) {
   return '';
 }
 
-export function createAuth({ password = '', secret, now = () => Date.now() } = {}) {
+// `log` receives security events (failed and blocked logins), so they leave a trail.
+export function createAuth({ password = '', secret, now = () => Date.now(), log = (line) => console.warn(line) } = {}) {
   const enabled = password !== '';
   // A fresh key at every start: restarting the backend signs everybody out.
   // SESSION_SECRET keeps sessions across restarts when that matters.
@@ -79,11 +80,13 @@ export function createAuth({ password = '', secret, now = () => Date.now() } = {
       const address = req.ip || 'unknown';
       const wait = blockedFor(address);
       if (wait) {
+        log(`[auth] login refused: ${address} is blocked for ${wait}s after repeated failures`);
         res.set('Retry-After', String(wait));
         return res.status(429).json({ error: 'too many attempts' });
       }
       if (!matches(req.body?.password)) {
         noteFailure(address);
+        log(`[auth] wrong dashboard password from ${address}`);
         return res.status(401).json({ error: 'wrong password' });
       }
       failures.delete(address);

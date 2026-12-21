@@ -52,7 +52,10 @@ describe('without DASHBOARD_PASSWORD the API is open', () => {
 describe('with DASHBOARD_PASSWORD', () => {
   let api;
   let clock = Date.parse('2026-12-14T08:00:00Z');
-  before(async () => { api = await serve(createAuth({ password: PASSWORD, now: () => clock })); });
+  const logged = [];
+  before(async () => {
+    api = await serve(createAuth({ password: PASSWORD, now: () => clock, log: (line) => logged.push(line) }));
+  });
   after(() => api.close());
 
   test('everything but health, session and login needs a session', async () => {
@@ -123,6 +126,7 @@ describe('with DASHBOARD_PASSWORD', () => {
   });
 
   test('repeated wrong passwords are slowed down, then allowed again', async () => {
+    logged.length = 0;
     for (let attempt = 0; attempt < 8; attempt += 1) {
       assert.equal((await api.post('/api/login', { password: `guess-${attempt}` })).status, 401);
     }
@@ -130,6 +134,10 @@ describe('with DASHBOARD_PASSWORD', () => {
     assert.equal(blocked.status, 429);
     assert.ok(Number(blocked.headers.get('retry-after')) > 0);
     assert.equal((await api.post('/api/login', { password: PASSWORD })).status, 429, 'even the right one has to wait');
+    // Each failure and each refusal leaves a line for whoever looks at the backend log.
+    assert.equal(logged.filter((line) => line.startsWith('[auth] wrong dashboard password from ')).length, 8);
+    assert.equal(logged.filter((line) => line.startsWith('[auth] login refused: ')).length, 2);
+    assert.ok(logged.every((line) => !line.includes(PASSWORD)), 'never the password itself');
     clock += 5 * 60 * 1000 + 1;
     assert.equal((await api.post('/api/login', { password: PASSWORD })).status, 204);
   });
