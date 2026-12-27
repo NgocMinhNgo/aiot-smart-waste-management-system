@@ -37,3 +37,24 @@ SHA-256 của `model.espdl` (2.511.808 byte)
 ~~~text
 152b465369fcc8d519f5060179853c026ca4b7af03ca12ad0e8739490a9dae75
 ~~~
+
+## Vì sao chọn V12.1.5 cho Ready2?
+
+Trên khay thật, nhóm ưu tiên nhận đúng cả hai nhóm vật đã đo được. Vì có 52 ảnh không tái chế (N) và chỉ 12 ảnh tái chế (R), accuracy tổng nghiêng về N. Balanced accuracy (BA) cho hai nhóm trọng số bằng nhau, tính bằng trung bình của số R đúng chia 12 và số N đúng chia 52.
+
+Bảng so sánh tám bản INT8 trước khi áp ngưỡng từ chối. Hai cột cuối đo trên ảnh khay tạo đủ ba lớp. Các điểm số tính theo %.
+
+| Bản | Cấu hình | R đúng /12 | N đúng /52 | Accuracy camera | BA camera | Macro F1 validation | Accuracy test |
+|---|---|---:|---:|---:|---:|---:|---:|
+| 12.1.0 | `adapt-roi__plain256` | 8 | 45 | 82,81 | 76,60 | 88,93 | 89,44 |
+| 12.1.1 | `adapt-roi__clebias256` | 9 | 47 | 87,50 | 82,69 | 90,17 | 91,36 |
+| 12.1.2 | `adapt-roi__plain512` | 9 | 45 | 84,38 | 80,77 | 88,48 | 89,99 |
+| 12.1.3 | `adapt-roi__plain1024` | 9 | 44 | 82,81 | 79,81 | 87,76 | 89,81 |
+| 12.1.4 | `qat-roi__plain256` | 9 | 42 | 79,69 | 77,88 | 94,03 | 95,18 |
+| 12.1.5 | `qat-roi__clebias256` | 11 | 43 | 84,38 | 87,18 | 93,88 | 94,27 |
+| 12.1.6 | `adapt-mixed__plain256` | 8 | 36 | 68,75 | 67,95 | 87,45 | 88,35 |
+| 12.1.7 | `qat-mixed__plain256` | 12 | 32 | 68,75 | 80,77 | 90,46 | 91,08 |
+
+V12.1.5 nhận đúng thêm 2 ảnh R nhưng ít hơn 4 ảnh N so với V12.1.1. V12.1.1 dẫn đầu về accuracy camera, còn V12.1.5 dẫn đầu về BA camera. V12.1.4 có macro F1 validation cao nhất. So với bản này, V12.1.5 giữ cùng QAT và ROI, thêm CLE và hiệu chỉnh bias khi xuất INT8, nhận đúng thêm 3 ảnh camera.
+
+Đây là lựa chọn cho bản demo. Do đã dùng 64 ảnh để so sánh và chọn model, cần đánh giá lại trên bộ ảnh camera độc lập gồm cả ba lớp, với vật và buổi chụp mới. Giữ nguyên model, ROI và ngưỡng trong lần đánh giá đó. Ghi riêng các lần từ chối và các lần cơ cấu đổ sai ngăn.
