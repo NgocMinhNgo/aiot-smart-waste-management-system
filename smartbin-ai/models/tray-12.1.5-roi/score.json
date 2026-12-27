@@ -1,0 +1,122 @@
+{
+  "scores": {
+    "validation": {
+      "coverage": 0.9114260673522949,
+      "n": 1129,
+      "acc": 0.9397696852684021,
+      "f1": 0.9388339519500732,
+      "cm": [
+        [
+          379,
+          2,
+          4
+        ],
+        [
+          1,
+          292,
+          22
+        ],
+        [
+          10,
+          29,
+          390
+        ]
+      ],
+      "correct_accepted": 0.879539430141449,
+      "accepted_acc": 0.9650145769119263
+    },
+    "uval": {
+      "coverage": 0.4444444477558136,
+      "n": 54
+    },
+    "test": {
+      "coverage": 0.9153776168823242,
+      "n": 1099,
+      "acc": 0.9426751732826233,
+      "f1": 0.942044198513031,
+      "cm": [
+        [
+          365,
+          3,
+          1
+        ],
+        [
+          5,
+          296,
+          14
+        ],
+        [
+          14,
+          26,
+          375
+        ]
+      ],
+      "correct_accepted": 0.8926296830177307,
+      "accepted_acc": 0.9751490950584412
+    },
+    "unknown": {
+      "coverage": 0.37037035822868347,
+      "n": 108
+    },
+    "hold": {
+      "coverage": 0.78125,
+      "n": 64,
+      "acc": 0.84375,
+      "f1": null,
+      "cm": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          11,
+          1
+        ],
+        [
+          4,
+          5,
+          43
+        ]
+      ],
+      "correct_accepted": 0.78125,
+      "accepted_acc": 1.0
+    }
+  },
+  "threshold": 0.87,
+  "margin": 0.0,
+  "onnx_max_error": 6.67572021484375e-06,
+  "shifts": 53,
+  "bits": [
+    8,
+    20
+  ],
+  "bytes": 2511808,
+  "model_sha": "152b465369fcc8d519f5060179853c026ca4b7af03ca12ad0e8739490a9dae75",
+  "calibration": 256,
+  "seconds": 456.64,
+  "recipe": {
+    "src": "adapt-roi",
+    "size": 224,
+    "view": "roi",
+    "method": "qat",
+    "epochs": 6,
+    "lr": 8e-06,
+    "real": true,
+    "kind": "clebias",
+    "n": 256,
+    "source_hash": "f65e08cf19955e9ce3149b728cda9d1c7af69fb05dfe8a52084121e5af66bedc",
+    "signature": "f9861216192237eed0fe2d24e57d6d3d2280d6b446ae4779458de01f79493c47",
+    "smoke": false,
+    "torch": "2.10.0+cpu",
+    "device": "cpu"
+  },
+  "artifacts": {
+    "model.espdl": "152b465369fcc8d519f5060179853c026ca4b7af03ca12ad0e8739490a9dae75",
+    "model.json": "b442db800e2b10cd7b0498713d9c26a71b72121272c60a2a8e1bac01f762d32f",
+    "model.onnx": "9a1d042c46b6e7b63ee5ba2ce3e1315ac26eee86525927f5c7f0af88f0843a70",
+    "calibration.csv": "71169ec526a72d188d12342431d17d48e36d7ffc9d5ad3d25edd7ee4a972909f",
+    "predictions.csv": "b4994fdc6f89d0b21f7ae1c092d396c61659e2561141e1f7f72635a5ebef90b8"
+  }
+}

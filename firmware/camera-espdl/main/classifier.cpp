@@ -5,6 +5,9 @@
 // The preprocessing is firmware/lib/smartbin_core/sb_preprocess, tested byte for byte
 // against the training code. Everything here is glue around it.
 #include "classifier.h"
+#ifdef SB_TRAY_ROI
+#include "tray.h"
+#endif
 
 #include <inttypes.h>
 #include <math.h>
@@ -21,7 +24,9 @@
 #include "selftest_jpeg.h"
 
 // The .espdl file linked into the image (EMBED_FILES in CMakeLists.txt).
-#if SB_MODEL_INPUT == 160
+#if defined(SB_TRAY_ROI)
+extern const uint8_t kModel[] asm("_binary_model_espdl_start");
+#elif SB_MODEL_INPUT == 160
 extern const uint8_t kModel[] asm("_binary_mobilenet_v2_160_espdl_start");
 #else
 extern const uint8_t kModel[] asm("_binary_mobilenet_v2_224_espdl_start");
@@ -179,6 +184,7 @@ void remember(camera_fb_t *fb, const char *id) {
   ++seq;
 }
 }
+static bool manualShot=false;
 void viewerStart(){
   if (uart_driver_install(UART_NUM_0, 512, 0, 0, nullptr, 0) == ESP_OK)
     copyBuf = (uint8_t*)heap_caps_malloc(65536, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
@@ -191,6 +197,18 @@ void viewerIdle(){
   int count=uart_read_bytes(UART_NUM_0,cmds,sizeof cmds,0);
   const auto now=esp_timer_get_time();
   for(int i=0;i<count;i++){
+    if(cmds[i]=='?')printf("SBMAN READY %s %d\n",classifierVersion(),modelReady && cameraReady);
+    if(cmds[i]=='C'){
+      watching=false; used=pos=0; lease=now+15000000;
+      manualShot=true;
+      const auto answer=classify("~shot");
+      manualShot=false;
+      if(answer.status!=Classification::kOk || !used){
+        used=0;
+        printf("SBMAN ERROR %s\n",answer.errorCode?answer.errorCode:"jpeg");
+      }
+      break;
+    }
     if(cmds[i]=='V'||cmds[i]=='S'||cmds[i]=='X'){
       watching=cmds[i]=='V';
       lease=cmds[i]=='X'?0:now+6000000;
@@ -247,7 +265,11 @@ Classification classify(const char* eventId) {
   const int64_t decoded = nowMs();
 
   const bool prepared =
+#ifdef SB_TRAY_ROI
+      trayPrepare(static_cast<uint8_t*>(picture.data), picture.width, picture.height, canvas, kSize);
+#else
       sb::letterboxRgb(static_cast<const uint8_t*>(picture.data), picture.width, picture.height, canvas, kSize);
+#endif
   heap_caps_free(picture.data);
   if (!prepared) return failed("model");
   // Refill the input every time: ESP-DL may reuse that memory for later layers.
@@ -265,6 +287,12 @@ Classification classify(const char* eventId) {
   Classification result = {Classification::kOk, sb::labelAt(static_cast<uint8_t>(best)),
                            static_cast<uint16_t>(probability[best] * 1000.0f + 0.5f), nullptr};
 
+  if(manualShot && used){
+    printf("SBMAN RESULT %u %d %.7f %.7f %.7f %lld %lld %lld %lld\n",seq,best,
+           probability[0],probability[1],probability[2],
+           (long long)(captured-started),(long long)(decoded-captured),
+           (long long)(preprocessed-decoded),(long long)(inferred-preprocessed));
+  }
   // One line per request, in the column order of smartbin-ai/data/templates/board-events.csv:
   // copy these from the serial log when filling in a benchmark.
   ESP_LOGI(TAG,

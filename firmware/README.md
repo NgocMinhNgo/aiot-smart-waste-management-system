@@ -51,7 +51,7 @@ Khi cắm USB để nạp hoặc xem log, rút dây `VIN` của bo đó và gi�
 
 - **Hai tác vụ FreeRTOS.** Tác vụ phân loại chạy ở core 1 và không gọi mã mạng. Tác vụ mạng chạy ở core 0, lo Wi-Fi, NTP và MQTT. Hai bên chỉ gặp nhau ở `shared.h`. Mất mạng thì mất telemetry, không mất phân loại.
 - **Thứ tự ngăn.** A, B, C lần lượt là `organic`, `recyclable`, `non_recyclable`, khớp ví dụ `A42 B10 C91%` trên LCD.
-- **Nút 1** giữ 2 giây khi ba ngăn đang trống: đo và lưu khoảng cách tới đáy từng ngăn vào NVS. Trước khi hiệu chuẩn, firmware giả định 30 cm.
+- **Nút 1** giữ 2 giây khi ba ngăn đang trống: đo và lưu khoảng cách tới đáy từng ngăn vào NVS. Trước khi hiệu chuẩn, bản devkit giả định 30 cm. [Ready2](../docs/hardware/ready2.md) dùng 19,6 / 20,0 / 19,7 cm cho A/B/C.
 - **Nút 2** bấm: hiện mã trạm, số lần khởi động và địa chỉ IP trong 4 giây. Ý nghĩa hai nút là đề xuất, nhóm chưa chốt (câu hỏi mở Q16).
 - **Góc servo** trong `devkit/src/config.h` (`SB_PAN_*_DEG`, `SB_TILT_*_DEG`) là số tạm. Đo lại trên thân thùng sau buổi thử cơ khí.
 - **Ngưỡng tin cậy** `SB_MIN_CONFIDENCE_PERMILLE` mặc định 0, tức chấp nhận mọi nhãn, vì chưa có ngưỡng nào được hiệu chuẩn trên khay thật.
@@ -62,7 +62,8 @@ ESP-IDF 5.5 và ESP-DL 3.3, build bằng PlatformIO hoặc `idf.py`. Model `.esp
 
 | Bản build | Model | Ghi chú |
 |---|---|---|
-| `s3-224` | `mobilenet-v2-224.espdl` | Thử trước |
+| `s3-tray` | [tray-12.1.5-roi/model.espdl](../smartbin-ai/models/tray-12.1.5-roi/README.md) | Ready2, cắt 240×240 tại (55, 0) trước khi resize 224×224 |
+| `s3-224` | `mobilenet-v2-224.espdl` | Baseline toàn ảnh |
 | `s3-160` | `mobilenet-v2-160.espdl` | Dùng nếu bản 224 quá chậm hoặc thiếu RAM |
 
 Mỗi yêu cầu: chụp JPEG 320×240, giải mã ra RGB, letterbox về kích thước model, lượng tử hóa INT8, chạy model, softmax, trả `RES` qua UART. Lúc khởi động firmware tự kiểm ba thứ và từ chối phục vụ nếu sai:

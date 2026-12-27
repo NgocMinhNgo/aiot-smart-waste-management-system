@@ -99,9 +99,18 @@ const uint8_t kAliveLed = 2;
 #endif
 
 // ---- Fill level (HC-SR04 looking down into each Compartment).
-// Distance to the floor of an empty Compartment, used until button 1 stores the real one.
+// Per-bin fallback until CAL EMPTY (Ready2) or button 1 (standard DevKit) stores NVS values.
+#ifndef SB_USB_CAL
+#define SB_USB_CAL 0
+#endif
 #ifndef SB_DEFAULT_EMPTY_CM
 #define SB_DEFAULT_EMPTY_CM 30.0f
+#endif
+#if SB_USB_CAL
+// Ready2 station measured 2026-12-21, in A/B/C order.
+constexpr float kDefaultEmptyCm[] = {19.6f, 20.0f, 19.7f};
+#else
+constexpr float kDefaultEmptyCm[] = {SB_DEFAULT_EMPTY_CM, SB_DEFAULT_EMPTY_CM, SB_DEFAULT_EMPTY_CM};
 #endif
 // Distance at which a Compartment counts as 100 %. The HC-SR04 cannot measure below about 3 cm.
 #ifndef SB_FULL_DISTANCE_CM
@@ -120,9 +129,6 @@ const uint8_t kAliveLed = 2;
 #define SB_HAS_BUZZER 1
 #endif
 
-#ifndef SB_USB_CAL
-#define SB_USB_CAL 0
-#endif
 #if SB_USB_CAL
 #define SB_FIRMWARE_VERSION "devkit-0.1.0-usb-cal"
 #else

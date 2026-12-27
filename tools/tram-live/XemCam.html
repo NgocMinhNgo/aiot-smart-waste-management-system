@@ -1,0 +1,118 @@
+<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SmartBin · Chụp trên S3</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;padding:4vw 20px;max-width:1140px;background:#edf4f1;color:#173831;font:16px/1.5 system-ui}header,.row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}main{display:grid;grid-template-columns:1.35fr 1fr;gap:20px;margin-top:22px}section{background:white;border:1px solid #d6e4df;border-radius:20px;padding:22px;min-width:0}h1,h2,p{margin:0}h1{font-size:26px}h2{font-size:19px}small,#status{color:#4a6c63;font-size:14px}button,a{font:inherit;font-weight:600;border-radius:12px;padding:12px 17px;background:#006950;color:white;border:none;cursor:pointer;text-decoration:none}a{background:#e6f2ee;color:#075646}button:disabled{opacity:.45;cursor:default}figure{position:relative;margin:16px 0;aspect-ratio:4/3;background:#102e28;color:#cfe4de;display:grid;place-items:center;border-radius:14px;overflow:hidden}img{position:absolute;width:100%;height:100%}#roi{position:absolute;inset:0 7.8125% 0 17.1875%;border:2px solid #51ffd6;box-shadow:0 0 0 300px #0006}#status{margin-top:14px}#result{font-size:26px;margin:16px 0 24px;font-weight:bold}progress{width:100%;height:16px;accent-color:#008064;margin-bottom:14px}hr{border:0;border-top:1px solid #deebe6;margin:20px 0}#times .row{padding:5px 0}#times .row:last-child{font-weight:bold;color:#006950}#note{margin:10px 0;color:#905211}@media(max-width:760px){main{grid-template-columns:1fr}section{padding:14px}}
+</style>
+<header><div><h1>SmartBin · Camera S3</h1><small>V12.1.5 ROI · INT8 · 224 × 224 · USB</small></div><button id="connect">Kết nối S3</button></header>
+<main><section><div class="row"><h2>Camera trực tiếp</h2><small id="seq">USB · 320 × 240</small></div>
+<figure><span>Kết nối S3 để xem trực tiếp</span><img id="live" hidden alt="Camera trực tiếp"><div id="roi" hidden></div></figure>
+<div class="row"><button id="shot" disabled>Chụp &amp; phân loại</button><a id="save" hidden>Lưu JPEG</a><label><input id="box" type="checkbox"> Khung ROI</label></div>
+<p id="status" role="status">Chọn cổng USB-UART của S3 trong Chrome hoặc Edge. Mỗi lần bấm chỉ chụp một ảnh.</p></section>
+<section><div class="row"><h2>Kết quả lần bấm gần nhất</h2><img id="pic" hidden alt="Ảnh đã phân loại"></div><div id="result">—</div><div id="scores"></div><p id="note"></p><hr><h2>Thời gian xử lý</h2><div id="times"></div><small>Thời gian trên chip chưa tính truyền ảnh qua USB. Điểm cao vẫn có thể dự đoán sai, đặc biệt khi khay trống.</small></section></main>
+
+<style>
+#pic{position:static;width:132px;height:auto;border-radius:10px}
+#lookup{margin-top:20px}input[type=search]{font:inherit;padding:10px;border:1px solid #a7c4bc;border-radius:10px;width:min(100%,340px)}
+#groups{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:16px}
+#groups div{background:#edf6ed;border-radius:12px;padding:14px;line-height:1.85}
+#groups .g1{background:#eef6fc}#groups .g2{background:#faf4ea}
+#lookup p{margin:12px 0;font-size:14px}#groups b{display:block;margin-bottom:8px}#groups span{display:inline-block;margin:2px;background:#ffffffbb;padding:1px 7px;border-radius:6px;font-size:14px}
+</style>
+<section id="lookup"><div class="row"><h2>Tra nhãn · 172 nhóm vật</h2><input id="query" type="search" placeholder="Tìm vật, ví dụ vo keo, hop sua…" aria-label="Tìm vật"></div>
+<p>Theo bảng kiểm kê 8.600 ảnh của nhóm, gồm ảnh tạo và ảnh chụp. Kéo chưa có nhãn riêng. Nắp chai rời thuộc nhóm tái chế nhưng 4 ảnh nắp thật đã loại khỏi lượt chấm V12.1. Pin và ống tiêm chỉ là nhãn thử nghiệm, tránh dùng vật nguy hiểm để demo.</p><div id="groups"></div></section>
+<script>
+const catalog=[["H\u1eefu c\u01a1", "Bim bim r\u1eddi"], ["H\u1eefu c\u01a1", "B\u00e1nh bao"], ["H\u1eefu c\u01a1", "B\u00e1nh m\u00ec / sandwich"], ["H\u1eefu c\u01a1", "B\u00e1nh ng\u1ecdt"], ["H\u1eefu c\u01a1", "B\u00e1nh quy / cracker"], ["H\u1eefu c\u01a1", "B\u00e1nh tr\u00e1ng"], ["H\u1eefu c\u01a1", "B\u00e1nh x\u1ed1p"], ["H\u1eefu c\u01a1", "B\u00e3 c\u00e0 ph\u00ea"], ["H\u1eefu c\u01a1", "B\u00e3 tr\u00e0"], ["H\u1eefu c\u01a1", "B\u01a1"], ["H\u1eefu c\u01a1", "B\u1ecfng ng\u00f4"], ["H\u1eefu c\u01a1", "Cam / qu\u00fdt"], ["H\u1eefu c\u01a1", "Chanh"], ["H\u1eefu c\u01a1", "Chocolate"], ["H\u1eefu c\u01a1", "Chu\u1ed1i"], ["H\u1eefu c\u01a1", "C\u00e0 chua"], ["H\u1eefu c\u01a1", "C\u00e0 r\u1ed1t"], ["H\u1eefu c\u01a1", "C\u00e0nh c\u00e2y"], ["H\u1eefu c\u01a1", "C\u01a1m"], ["H\u1eefu c\u01a1", "C\u01a1m n\u1eafm"], ["H\u1eefu c\u01a1", "D\u00e2u t\u00e2y"], ["H\u1eefu c\u01a1", "D\u01b0a chu\u1ed9t"], ["H\u1eefu c\u01a1", "D\u01b0a h\u1ea5u / d\u01b0a l\u01b0\u1edbi"], ["H\u1eefu c\u01a1", "D\u1ee9a"], ["H\u1eefu c\u01a1", "Hoa / c\u00e1nh hoa"], ["H\u1eefu c\u01a1", "H\u00e0nh / v\u1ecf h\u00e0nh"], ["H\u1eefu c\u01a1", "H\u1ea1t xo\u00e0i"], ["H\u1eefu c\u01a1", "Khoai t\u00e2y chi\u00ean"], ["H\u1eefu c\u01a1", "Kiwi"], ["H\u1eefu c\u01a1", "K\u1eb9o r\u1eddi"], ["H\u1eefu c\u01a1", "L\u00e1 c\u00e2y"], ["H\u1eefu c\u01a1", "L\u00ea"], ["H\u1eefu c\u01a1", "L\u00f5i d\u1ee9a"], ["H\u1eefu c\u01a1", "L\u00f5i t\u00e1o"], ["H\u1eefu c\u01a1", "M\u00ec / pasta"], ["H\u1eefu c\u01a1", "M\u1eadn"], ["H\u1eefu c\u01a1", "Ng\u00f4 / l\u00f5i ng\u00f4"], ["H\u1eefu c\u01a1", "Nho"], ["H\u1eefu c\u01a1", "Nh\u00e3n"], ["H\u1eefu c\u01a1", "Pizza"], ["H\u1eefu c\u01a1", "Rau l\u00e1"], ["H\u1eefu c\u01a1", "Thanh long"], ["H\u1eefu c\u01a1", "T\u00e1o"], ["H\u1eefu c\u01a1", "V\u1ea3i"], ["H\u1eefu c\u01a1", "V\u1ecf b\u01a1"], ["H\u1eefu c\u01a1", "V\u1ecf b\u01b0\u1edfi"], ["H\u1eefu c\u01a1", "V\u1ecf cam / qu\u00fdt"], ["H\u1eefu c\u01a1", "V\u1ecf chu\u1ed1i"], ["H\u1eefu c\u01a1", "V\u1ecf d\u01b0a h\u1ea5u"], ["H\u1eefu c\u01a1", "V\u1ecf h\u1ea1t d\u01b0a"], ["H\u1eefu c\u01a1", "V\u1ecf h\u1ea1t h\u01b0\u1edbng d\u01b0\u01a1ng"], ["H\u1eefu c\u01a1", "V\u1ecf khoai t\u00e2y"], ["H\u1eefu c\u01a1", "V\u1ecf l\u1ea1c"], ["H\u1eefu c\u01a1", "V\u1ecf tr\u1ee9ng"], ["H\u1eefu c\u01a1", "V\u1ecf tr\u1ee9ng c\u00fat"], ["H\u1eefu c\u01a1", "V\u1ecf t\u00f4m"], ["H\u1eefu c\u01a1", "V\u1ecf xo\u00e0i"], ["H\u1eefu c\u01a1", "V\u1ecf \u1ed5i"], ["H\u1eefu c\u01a1", "Xo\u00e0i"], ["H\u1eefu c\u01a1", "X\u00f4i"], ["H\u1eefu c\u01a1", "X\u00fac x\u00edch"], ["H\u1eefu c\u01a1", "X\u01b0\u01a1ng g\u00e0"], ["H\u1eefu c\u01a1", "\u0110\u00e0o"], ["H\u1eefu c\u01a1", "\u1ed4i"], ["T\u00e1i ch\u1ebf", "B\u00e1o / t\u1edd r\u01a1i"], ["T\u00e1i ch\u1ebf", "B\u00eca / h\u1ed9p carton"], ["T\u00e1i ch\u1ebf", "B\u00eca v\u1edf"], ["T\u00e1i ch\u1ebf", "Chai d\u1ea7u g\u1ed9i"], ["T\u00e1i ch\u1ebf", "Chai d\u1ea7u \u0103n"], ["T\u00e1i ch\u1ebf", "Chai nh\u1ef1a"], ["T\u00e1i ch\u1ebf", "Chai n\u01b0\u1edbc gi\u1eb7t"], ["T\u00e1i ch\u1ebf", "Chai n\u01b0\u1edbc r\u1eeda b\u00e1t"], ["T\u00e1i ch\u1ebf", "Chai n\u01b0\u1edbc r\u1eeda tay"], ["T\u00e1i ch\u1ebf", "Chai s\u1eefa t\u1eafm"], ["T\u00e1i ch\u1ebf", "Chai th\u1ee7y tinh"], ["T\u00e1i ch\u1ebf", "Danh thi\u1ebfp"], ["T\u00e1i ch\u1ebf", "Gi\u1ea5y g\u1ea5p"], ["T\u00e1i ch\u1ebf", "Gi\u1ea5y s\u1ea1ch"], ["T\u00e1i ch\u1ebf", "Gi\u1ea5y vi\u1ebft tay"], ["T\u00e1i ch\u1ebf", "Gi\u1ea5y v\u00f2"], ["T\u00e1i ch\u1ebf", "H\u1ed9p b\u00e1nh gi\u1ea5y"], ["T\u00e1i ch\u1ebf", "H\u1ed9p b\u00e1nh thi\u1ebfc"], ["T\u00e1i ch\u1ebf", "H\u1ed9p b\u00fat gi\u1ea5y"], ["T\u00e1i ch\u1ebf", "H\u1ed9p b\u00fat kim lo\u1ea1i"], ["T\u00e1i ch\u1ebf", "H\u1ed9p gi\u1ea5y thu\u1ed1c"], ["T\u00e1i ch\u1ebf", "H\u1ed9p kem \u0111\u00e1nh r\u0103ng"], ["T\u00e1i ch\u1ebf", "H\u1ed9p kim lo\u1ea1i"], ["T\u00e1i ch\u1ebf", "H\u1ed9p nh\u1ef1a c\u1ee9ng"], ["T\u00e1i ch\u1ebf", "H\u1ed9p tr\u00e0 gi\u1ea5y"], ["T\u00e1i ch\u1ebf", "H\u1ed9p tr\u00e0 thi\u1ebfc"], ["T\u00e1i ch\u1ebf", "Khay tr\u1ee9ng gi\u1ea5y"], ["T\u00e1i ch\u1ebf", "Lon n\u01b0\u1edbc"], ["T\u00e1i ch\u1ebf", "L\u00f5i b\u0103ng d\u00ednh"], ["T\u00e1i ch\u1ebf", "L\u00f5i gi\u1ea5y"], ["T\u00e1i ch\u1ebf", "L\u1ecd nh\u1ef1a"], ["T\u00e1i ch\u1ebf", "L\u1ecd th\u1ee7y tinh"], ["T\u00e1i ch\u1ebf", "N\u1eafp chai r\u1eddi"], ["T\u00e1i ch\u1ebf", "N\u1eafp kim lo\u1ea1i"], ["T\u00e1i ch\u1ebf", "N\u1eafp nh\u1ef1a l\u1edbn"], ["T\u00e1i ch\u1ebf", "Phong b\u00ec"], ["T\u00e1i ch\u1ebf", "T\u00fai gi\u1ea5y"], ["Kh\u00f4ng t\u00e1i ch\u1ebf", "B\u00e0n ch\u1ea3i"], ["Kh\u00f4ng t\u00e1i ch\u1ebf", "B\u00fat bi"], ["Kh\u00f4ng t\u00e1i ch\u1ebf", "B\u00fat ch\u00ec"], ["Kh\u00f4ng t\u00e1i ch\u1ebf", "B\u00fat ch\u00ec kim"], ["Kh\u00f4ng t\u00e1i ch\u1ebf", "B\u00fat d\u1ea1"], ["Kh\u00f4ng t\u00e1i ch\u1ebf", "B\u00fat nh\u1edb d\u00f2ng"], ["Kh\u00f4ng t\u00e1i ch\u1ebf", "B\u00fat x\u00f3a"], ["Kh\u00f4ng t\u00e1i ch\u1ebf", "B\u0103ng c\u00e1 nh\u00e2n"], ["Kh\u00f4ng t\u00e1i ch\u1ebf", "B\u0103ng d\u00ednh"], ["Kh\u00f4ng t\u00e1i ch\u1ebf", "B\u0103ng x\u00f3a"], ["Kh\u00f4ng t\u00e1i ch\u1ebf", "C\u1ed1c d\u00f9ng m\u1ed9t l\u1ea7n"], ["Kh\u00f4ng t\u00e1i ch\u1ebf", "D\u00e2y bu\u1ed9c t\u00f3c"], ["Kh\u00f4ng t\u00e1i ch\u1ebf", "D\u00e2y chun"], ["Kh\u00f4ng t\u00e1i ch\u1ebf", "D\u00e2y r\u00fat"], ["Kh\u00f4ng t\u00e1i ch\u1ebf", "D\u1ee5ng c\u1ee5 lau b\u1ea3ng"], ["Kh\u00f4ng t\u00e1i ch\u1ebf", "Gi\u1ea5y b\u1ea1c b\u1ea9n"], ["Kh\u00f4ng t\u00e1i ch\u1ebf", "Gi\u1ebb lau b\u1ea3ng"], ["Kh\u00f4ng t\u00e1i ch\u1ebf", "G\u00f3i gia v\u1ecb"], ["Kh\u00f4ng t\u00e1i ch\u1ebf", "G\u1ecdt b\u00fat ch\u00ec"], ["Kh\u00f4ng t\u00e1i ch\u1ebf", "H\u1ed9p / khay x\u1ed1p"], ["Kh\u00f4ng t\u00e1i ch\u1ebf", "H\u1ed9p s\u1eefa chua"], ["Kh\u00f4ng t\u00e1i ch\u1ebf", "H\u1ed9p \u0111\u1ed3 u\u1ed1ng"], ["Kh\u00f4ng t\u00e1i ch\u1ebf", "Keo kh\u00f4"], ["Kh\u00f4ng t\u00e1i ch\u1ebf", "Kh\u0103n gi\u1ea5y / gi\u1ea5y \u0103n"], ["Kh\u00f4ng t\u00e1i ch\u1ebf", "Kh\u0103n lau b\u1ea9n"], ["Kh\u00f4ng t\u00e1i ch\u1ebf", "Kh\u0103n \u01b0\u1edbt"], ["Kh\u00f4ng t\u00e1i ch\u1ebf", "Kh\u1ea9u trang"], ["Kh\u00f4ng t\u00e1i ch\u1ebf", "K\u1eb9p t\u00f3c"], ["Kh\u00f4ng t\u00e1i ch\u1ebf", "L\u1ecd nh\u1ecf n\u1eafp \u0111\u1ecf"], ["Kh\u00f4ng t\u00e1i ch\u1ebf", "L\u1ecd nh\u1ef1a \u0111\u1ea7u nh\u1ecdn"], ["Kh\u00f4ng t\u00e1i ch\u1ebf", "Mi\u1ebfng r\u1eeda b\u00e1t"], ["Kh\u00f4ng t\u00e1i ch\u1ebf", "Mi\u1ebfng x\u1ed1p ch\u1ed1ng s\u1ed1c"], ["Kh\u00f4ng t\u00e1i ch\u1ebf", "M\u00e0ng b\u1ecdc"], ["Kh\u00f4ng t\u00e1i ch\u1ebf", "M\u00e0ng n\u1eafp c\u1ed1c"], ["Kh\u00f4ng t\u00e1i ch\u1ebf", "Nh\u00e3n chai r\u1eddi"], ["Kh\u00f4ng t\u00e1i ch\u1ebf", "N\u0129a nh\u1ef1a"], ["Kh\u00f4ng t\u00e1i ch\u1ebf", "N\u1eafp b\u00fat"], ["Kh\u00f4ng t\u00e1i ch\u1ebf", "N\u1eafp c\u1ed1c"], ["Kh\u00f4ng t\u00e1i ch\u1ebf", "N\u1eafp s\u1eefa chua"], ["Kh\u00f4ng t\u00e1i ch\u1ebf", "Ph\u1ea5n m\u00e0u"], ["Kh\u00f4ng t\u00e1i ch\u1ebf", "Ph\u1ea5n tr\u1eafng"], ["Kh\u00f4ng t\u00e1i ch\u1ebf", "Ph\u1ea5n v\u1ee5n"], ["Kh\u00f4ng t\u00e1i ch\u1ebf", "Pin"], ["Kh\u00f4ng t\u00e1i ch\u1ebf", "Ru\u1ed9t b\u00fat"], ["Kh\u00f4ng t\u00e1i ch\u1ebf", "Th\u00eca nh\u1ef1a"], ["Kh\u00f4ng t\u00e1i ch\u1ebf", "Th\u01b0\u1edbc nh\u1ef1a"], ["Kh\u00f4ng t\u00e1i ch\u1ebf", "Tu\u00fdp kem \u0111\u00e1nh r\u0103ng"], ["Kh\u00f4ng t\u00e1i ch\u1ebf", "Tu\u00fdp keo"], ["Kh\u00f4ng t\u00e1i ch\u1ebf", "Tu\u00fdp nh\u1ef1a xanh"], ["Kh\u00f4ng t\u00e1i ch\u1ebf", "T\u00fai nilon"], ["Kh\u00f4ng t\u00e1i ch\u1ebf", "T\u00fai tr\u00e0 l\u1ecdc"], ["Kh\u00f4ng t\u00e1i ch\u1ebf", "T\u00fai zip"], ["Kh\u00f4ng t\u00e1i ch\u1ebf", "T\u0103m b\u00f4ng"], ["Kh\u00f4ng t\u00e1i ch\u1ebf", "T\u1ea9y"], ["Kh\u00f4ng t\u00e1i ch\u1ebf", "V\u1ec9 thu\u1ed1c"], ["Kh\u00f4ng t\u00e1i ch\u1ebf", "V\u1ecf bim bim"], ["Kh\u00f4ng t\u00e1i ch\u1ebf", "V\u1ecf b\u00e1nh"], ["Kh\u00f4ng t\u00e1i ch\u1ebf", "V\u1ecf b\u00fat"], ["Kh\u00f4ng t\u00e1i ch\u1ebf", "V\u1ecf c\u00e0 ph\u00ea"], ["Kh\u00f4ng t\u00e1i ch\u1ebf", "V\u1ecf kh\u0103n gi\u1ea5y"], ["Kh\u00f4ng t\u00e1i ch\u1ebf", "V\u1ecf kh\u0103n \u01b0\u1edbt"], ["Kh\u00f4ng t\u00e1i ch\u1ebf", "V\u1ecf k\u1eb9o / chocolate"], ["Kh\u00f4ng t\u00e1i ch\u1ebf", "V\u1ecf m\u00ec \u0103n li\u1ec1n"], ["Kh\u00f4ng t\u00e1i ch\u1ebf", "V\u1ecf m\u1ec1m kh\u00e1c"], ["Kh\u00f4ng t\u00e1i ch\u1ebf", "V\u1ecf \u1ed1ng h\u00fat"], ["Kh\u00f4ng t\u00e1i ch\u1ebf", "V\u1ee5n b\u00fat ch\u00ec"], ["Kh\u00f4ng t\u00e1i ch\u1ebf", "V\u1ee5n t\u1ea9y"], ["Kh\u00f4ng t\u00e1i ch\u1ebf", "\u0110\u0169a d\u00f9ng m\u1ed9t l\u1ea7n"], ["Kh\u00f4ng t\u00e1i ch\u1ebf", "\u1ed0ng h\u00fat"], ["Kh\u00f4ng t\u00e1i ch\u1ebf", "\u1ed0ng ti\u00eam"], ["Kh\u00f4ng t\u00e1i ch\u1ebf", "\u1ed0ng tr\u1ee5 tr\u1eafng"]]
+function norm(s){return s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replaceAll('đ','d').trim()}
+function lookup(){
+ const aliases={'Hộp đồ uống':'hop sua hop nuoc','Lon nước':'lon bia lon coca lon nuoc ngot','Giẻ lau bảng':'khan lau bang','Chai nhựa':'chai nuoc pet','Tẩy':'cuc gom','Bìa / hộp carton':'bia cat tong carton','Vỏ bim bim':'vo snack','Cam / quýt':'qua cam qua quyt','Phấn vụn':'phan gay'}
+ const q=norm(document.getElementById('query').value)
+ document.getElementById('groups').innerHTML=['Hữu cơ','Tái chế','Không tái chế'].map((label,i)=>{
+ const hits=catalog.filter(([l,x])=>l===label&&norm(x+' '+(aliases[x]||'')).includes(q))
+ return hits.length?'<div class="g'+i+'"><b>'+label+' · '+hits.length+'</b>'+hits.map(([l,x])=>'<span>'+x+'</span>').join('')+'</div>':''
+ }).join('')||'Chưa có mục khớp. Thử từ khóa ngắn hơn hoặc ghi nhận là vật ngoài danh sách.'
+}
+document.getElementById('query').oninput=lookup;lookup()
+let liveTimer,liveURL,frame,at=0,frameId
+function stopLive(){clearInterval(liveTimer);frame=null}
+function startLive(){
+ stopLive();if(!ready||busy)return
+ send('V');liveTimer=setInterval(()=>{if(ready&&!busy)send('V')},2500)
+}
+function preview(a){
+ const len=Number(a[3]),off=Number(a[4]),h=a[5]
+ if(!Number.isInteger(len)||len<4||len>65536||!h||!/^(?:[\da-f]{2})+$/i.test(h))return
+ if(off===0){frame=new Uint8Array(len);frameId=a[1];at=0}
+ if(!frame||frameId!==a[1]||frame.length!==len||at!==off||at+h.length/2>len)return
+ for(let i=0;i<h.length;i+=2)frame[at++]=parseInt(h.slice(i,i+2),16)
+ if(at!==len||frame[0]!==255||frame[1]!==216)return
+ if(liveURL)URL.revokeObjectURL(liveURL)
+ $('live').src=liveURL=URL.createObjectURL(new Blob([frame],{type:'image/jpeg'}))
+ $('live').hidden=false;$('box').onchange();frame=null
+}
+
+const $=id=>document.getElementById(id), names=['Hữu cơ','Tái chế','Không tái chế'],msg=s=>$('status').textContent=s
+let port,reader,writer,ready=false,busy=false,timer,ping,res,url,buf,n,closing=false,reading
+function paint(p,t){
+ $('scores').innerHTML=names.map((x,i)=>'<div class="row">'+x+'<b>'+(p?(100*p[i]).toFixed(1)+'%':'—')+'</b></div><progress max="1" value="'+(p?p[i]:0)+'"></progress>').join('')
+ $('times').innerHTML=['Chụp ảnh','Giải mã JPEG','Tiền xử lý','Chạy model','Tổng trên S3'].map((x,i)=>'<div class="row">'+x+'<span>'+(t?t[i].toFixed(1)+' ms':'—')+'</span></div>').join('')
+}
+paint()
+$('box').onchange=()=>$('roi').hidden=!$('box').checked||$('live').hidden
+function finish(s){clearTimeout(timer);busy=false;res=null;$('shot').disabled=!ready;msg(s);startLive()}
+function line(l){
+ const a=l.trim().split(/\s+/)
+ if(l.includes('SBMAN READY tray-12.1.5-roi 1')&&!ready){clearInterval(ping);ready=true;finish('S3 sẵn sàng. Đặt một vật lên khay rồi bấm chụp.');return}
+ if(!busy&&ready&&a[0]=='SBJ'&&a[2]=='~')return preview(a)
+ if(!busy)return
+ if(a[0]=='SBMAN'&&a[1]=='ERROR')return finish('S3 báo lỗi '+a.slice(2).join(' '))
+ if(a[0]=='SBMAN'&&a[1]=='RESULT'&&a.length===11){res=a;n=0;buf=null;msg('Đang nhận ảnh qua USB…');return}
+ if(!res||a[0]!='SBJ'||a[1]!==res[2]||a[2]!='~shot')return
+ const size=+a[3],h=a[5]
+ if(!Number.isInteger(size)||size<1||size>65536||+a[4]!==n||!h||!/^(?:[\da-f]{2})+$/i.test(h)||n+h.length/2>size||(buf&&buf.length!==size))return finish('Ảnh truyền bị lỗi. Bấm chụp lại.')
+ if(!buf)buf=new Uint8Array(size)
+ for(let i=0;i<h.length;i+=2)buf[n++]=parseInt(h.slice(i,i+2),16)
+ if(n!==size)return
+ const k=+res[3],p=res.slice(4,7).map(Number),t=res.slice(7).map(Number)
+ if(!names[k]||!p.concat(t).every(Number.isFinite)||buf[0]!=255||buf[1]!=216)return finish('Dữ liệu lỗi. Hãy chụp lại.')
+ if(url)URL.revokeObjectURL(url)
+ url=URL.createObjectURL(new Blob([buf],{type:'image/jpeg'}))
+ $('pic').src=$('save').href=url;$('save').download='S3-'+Date.now()+'-'+res[2]+'.jpg'
+ $('pic').hidden=$('save').hidden=false;$('box').onchange()
+ $('seq').textContent='Kết quả #'+res[2]+' · 320 × 240'
+ $('result').textContent=names[k]+' · '+(100*p[k]).toFixed(1)+'%'
+ $('note').textContent=p[k]<.87?'Điểm dưới 87%. Bạn nên kiểm tra lại nhãn.':''
+ t.push(t.reduce((x,y)=>x+y,0));paint(p,t)
+ finish('Đã tiếp tục xem trực tiếp. Ảnh nhỏ và kết quả giữ nguyên đến lần bấm sau.')
+}
+async function read(){
+ let s='',d=new TextDecoder()
+ try{while(true){const {value,done}=await reader.read();if(done)break;s+=d.decode(value,{stream:true});let lines=s.split('\n');s=lines.pop().slice(-4096);lines.forEach(line)}}catch{}
+ if(!closing)setTimeout(()=>closePort('Mất kết nối USB.'),0)
+}
+async function closePort(s){
+ if(closing)return
+ stopLive();$('live').hidden=$('roi').hidden=true;closing=true;clearInterval(ping);ready=false;finish(s);$('connect').disabled=true
+ try{await reader?.cancel();await reading}catch{}
+ try{reader?.releaseLock();writer?.releaseLock();await port?.close()}catch{}
+ port=reader=writer=reading=null;closing=false;$('connect').textContent='Kết nối S3';$('connect').disabled=false
+}
+const send=c=>writer.write(new TextEncoder().encode(c)).catch(()=>closePort('Không gửi được lệnh qua USB.'))
+$('connect').onclick=async()=>{
+ if(port)return closePort('Đã ngắt USB.')
+ if(!navigator.serial)return msg('Hãy mở file bằng Chrome hoặc Edge trên máy tính.')
+ $('connect').disabled=true
+ try{
+ port=await navigator.serial.requestPort();await port.open({baudRate:115200,bufferSize:65536})
+ await port.setSignals({dataTerminalReady:false,requestToSend:false})
+ reader=port.readable.getReader();writer=port.writable.getWriter()
+ $('connect').textContent='Ngắt kết nối';$('connect').disabled=false;msg('Đang kiểm tra S3…')
+ reading=read();timer=setTimeout(()=>closePort('S3 chưa phản hồi. Kiểm tra cổng USB-UART của S3 và firmware thủ công.'),9500)
+ ping=setInterval(()=>send('?'),700);await send('?')
+ }catch(e){await closePort('Chưa mở được cổng. Đóng TramLive và Serial Monitor rồi thử lại. '+e.message)}
+}
+$('shot').onclick=()=>{
+ if(!ready||busy)return
+ stopLive();busy=true;$('shot').disabled=true;msg('Đang chụp và chạy AI trên S3…')
+ $('pic').hidden=$('save').hidden=true;$('seq').textContent='Đang chụp';$('result').textContent='—';$('note').textContent='';paint()
+ timer=setTimeout(()=>finish('Quá thời gian nhận ảnh. Hãy chụp lại.'),15000);send('C')
+}
+</script></html>

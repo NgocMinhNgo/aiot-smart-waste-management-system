@@ -1,6 +1,8 @@
 # Chạy thử và tích hợp SmartBin AI
 
-Các file ở đây thuộc baseline-v2-evalfix, epoch 9. Mô hình đã học trên V2. Chưa có checkpoint học lại trên V3/V5 hay ảnh khay. File manifest.json ghi SHA-256, thứ tự nhãn, tiền xử lý và thông số tensor cho từng bản. Giữ thông tin nguồn ở [data](../data/README.md).
+**Trạm Ready2** dùng [V12.1.5 ROI INT8](tray-12.1.5-roi/README.md) trong thư mục con, kèm kết quả riêng. Chọn `-e s3-tray` khi nạp S3.
+
+Các file cấp gốc trong bảng dưới thuộc baseline-v2-evalfix, epoch 9. Mô hình đã học trên V2. File manifest.json ghi SHA-256, thứ tự nhãn, tiền xử lý và thông số tensor cho từng bản. Giữ thông tin nguồn ở [data](../data/README.md).
 
 | File | Dùng ở đâu |
 |---|---|
