@@ -1,5 +1,7 @@
 # Bàn giao TramLive · 19/12/2026
 
+**Trạm V12.1.5** dùng `-e s3-tray` thay cho `-e s3-224` trong các lệnh cũ bên dưới. Mở [XemCam.html](XemCam.html) để thử AI bằng tay hoặc [TramLive.html](TramLive.html) để theo dõi cả hệ thống. Chỉ một trang được giữ cổng S3 tại một thời điểm. [Chi tiết](../../smartbin-ai/models/tray-12.1.5-roi/README.md).
+
 **Trạm chưa lắp còi và hai nút** dùng [Ready2](../../docs/hardware/ready2.md). Thay `-e devkit` bằng `-e ready2` trong lệnh cho DevKit ở dưới. S3 giữ nguyên.
 
 Nhánh `feat/tram-live-camera-servo` dựa trên `b7b3b06`. Người nhận cần [TramLive.html](TramLive.html), hai cáp USB dữ liệu và trạm hai bo. Nếu dùng đúng trạm đã nạp ngày 18/12, chuyển thẳng đến mục 3 sau khi kiểm tra dây. Không cần Arduino IDE, Wi-Fi, SD, Docker, MQTT hay máy tính chạy AI để thử tại bàn.

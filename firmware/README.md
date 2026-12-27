@@ -62,7 +62,8 @@ ESP-IDF 5.5 và ESP-DL 3.3, build bằng PlatformIO hoặc `idf.py`. Model `.esp
 
 | Bản build | Model | Ghi chú |
 |---|---|---|
-| `s3-224` | `mobilenet-v2-224.espdl` | Thử trước |
+| `s3-tray` | [tray-12.1.5-roi/model.espdl](../smartbin-ai/models/tray-12.1.5-roi/README.md) | Ready2, cắt 240×240 tại (55, 0) trước khi resize 224×224 |
+| `s3-224` | `mobilenet-v2-224.espdl` | Baseline toàn ảnh |
 | `s3-160` | `mobilenet-v2-160.espdl` | Dùng nếu bản 224 quá chậm hoặc thiếu RAM |
 
 Mỗi yêu cầu: chụp JPEG 320×240, giải mã ra RGB, letterbox về kích thước model, lượng tử hóa INT8, chạy model, softmax, trả `RES` qua UART. Lúc khởi động firmware tự kiểm ba thứ và từ chối phục vụ nếu sai:

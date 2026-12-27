@@ -42,7 +42,10 @@ const int kHmirror = 0;
 // ---- What smartbin-ai/models/manifest.json says about the exported model. The firmware
 // reads the real values from the model file and warns when they differ from these.
 const int kInputExponent = -6;
-#if SB_MODEL_INPUT == 160
+#if defined(SB_TRAY_ROI)
+const int kOutputExponent = -4;
+#define SB_MODEL_VERSION "tray-12.1.5-roi"
+#elif SB_MODEL_INPUT == 160
 const int kOutputExponent = -2;
 #define SB_MODEL_VERSION "baseline-v2-evalfix-int8-160"
 #else

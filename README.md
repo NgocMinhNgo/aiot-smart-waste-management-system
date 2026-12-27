@@ -1,5 +1,7 @@
 # SmartBin · Hệ thống phân loại rác AIoT
 
+**AI trên khay** · [V12.1.5 ROI INT8](smartbin-ai/models/tray-12.1.5-roi/README.md) dùng cấu hình `s3-tray` cho ESP32-S3. Ghép với `ready2` trên DevKit.
+
 **Ready2** đã thử truyền dữ liệu qua Wi-Fi và MQTT lên dashboard. Xem [cách nạp DevKit khi chưa lắp còi và nút, hiệu chuẩn USB và sơ đồ dây](docs/hardware/ready2.md).
 
 Mỗi lượt, người dùng đặt một vật lên khay. Hệ thống cần nhận diện vật, kiểm tra ngăn đích và điều khiển khay để phân loại vào một trong ba ngăn. Khi không có kết quả hợp lệ hoặc ngăn đã đầy, trạm từ chối lượt đó.

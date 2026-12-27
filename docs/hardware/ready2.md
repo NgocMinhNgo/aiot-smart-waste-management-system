@@ -27,10 +27,10 @@ Các mốc dưới đây được đo và lưu bằng `CAL EMPTY` trên trạm n
 
 ## Nạp và kiểm tra tại bàn
 
-Chạy PlatformIO từ thư mục gốc repo. Thay COM12 và COM19 bằng cổng thực tế. Ngắt nguồn servo, dọn khay và đóng các ứng dụng giữ cổng trước khi nạp. Nếu S3 đã chạy TramLive thì chỉ cần lệnh thứ hai.
+Chạy PlatformIO từ thư mục gốc repo. Thay COM12 và COM19 bằng cổng thực tế. Ngắt nguồn servo, dọn khay và đóng các ứng dụng giữ cổng trước khi nạp. Với trạm này, chọn `s3-tray` cho S3 và `ready2` cho DevKit. Nếu S3 đã báo `tray-12.1.5-roi` thì chỉ cần lệnh thứ hai. [Hướng dẫn AI và XemCam](../../smartbin-ai/models/tray-12.1.5-roi/README.md).
 
 ```powershell
-pio run -d firmware/camera-espdl -e s3-224 -t upload --upload-port COM12
+pio run -d firmware/camera-espdl -e s3-tray -t upload --upload-port COM12
 pio run -d firmware/devkit -e ready2 -t upload --upload-port COM19
 ```
 
