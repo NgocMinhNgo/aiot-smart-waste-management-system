@@ -12,6 +12,16 @@ static FillSnapshot snapshot(int a, int b, int c) {
   return fill;
 }
 
+TEST(ready2_measured_compartments) {
+  const float empty[] = {19.6f, 20.0f, 19.7f};
+  for (float floor : empty) {
+    CHECK_EQ(fillPercent(floor, floor, 5.0f), 0);
+    CHECK_EQ(fillPercent((floor + 5.0f) / 2, floor, 5.0f), 50);
+    CHECK_EQ(fillPercent(5.0f, floor, 5.0f), 100);
+    CHECK_EQ(fillPercent(0.0f, floor, 5.0f), kFillUnknown);
+  }
+}
+
 TEST(fill_percent_of_usable_depth) {
   // Sensor 30 cm above the floor; the Compartment counts as 100 % at 5 cm.
   CHECK_EQ(fillPercent(30.0f, 30.0f, 5.0f), 0);

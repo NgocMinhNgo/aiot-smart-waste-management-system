@@ -29,7 +29,7 @@ StationIo::StationIo()
       infoUntilMs_(0), button1Since_(0), button1Handled_(false), button2Was_(false), beepsLeft_(0),
       beepToggleMs_(0), beepOn_(false) {
   for (uint8_t i = 0; i < sb::kLabelCount; ++i) {
-    emptyCm_[i] = SB_DEFAULT_EMPTY_CM;
+    emptyCm_[i] = kDefaultEmptyCm[i];
     fill_.percent[i] = sb::kFillUnknown;
   }
   memset(line_, 0, sizeof(line_));
@@ -62,7 +62,7 @@ uint32_t StationIo::begin() {
   prefs_.putUInt("boot", bootCount_);
   calibrated_ = true;
   for (uint8_t i = 0; i < sb::kLabelCount; ++i) {
-    if (prefs_.isKey(kEmptyKey[i])) emptyCm_[i] = prefs_.getFloat(kEmptyKey[i], SB_DEFAULT_EMPTY_CM);
+    if (prefs_.isKey(kEmptyKey[i])) emptyCm_[i] = prefs_.getFloat(kEmptyKey[i], emptyCm_[i]);
     else calibrated_ = false;
   }
 
@@ -96,7 +96,11 @@ uint32_t StationIo::begin() {
     writeLine(1, "Giu nut 1: 2s", line_[1]);
 #endif
     delay(1500);
-    Serial.printf("[io] Fill level not calibrated: default %.0f cm for missing bins\n", static_cast<double>(SB_DEFAULT_EMPTY_CM));
+    Serial.println("[io] Using defaults for bins without calibration");
+  }
+  for (uint8_t i = 0; i < sb::kLabelCount; ++i) {
+    Serial.printf("[io] empty %c: %.1f cm (%s)\n", kLetter[i], static_cast<double>(emptyCm_[i]),
+                  prefs_.isKey(kEmptyKey[i]) ? "NVS" : "default");
   }
   draw(true);
   return bootCount_;
